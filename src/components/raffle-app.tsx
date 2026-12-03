@@ -503,9 +503,9 @@ export function RaffleApp() {
                   multiple
                   className="hidden"
                   onChange={(event) => {
-                    const files = event.target.files
+                    const files = event.target.files ? [...event.target.files] : []
                     event.target.value = ""
-                    if (files && files.length > 0) void onFiles(files)
+                    if (files.length > 0) void onFiles(files)
                   }}
                 />
                 <div className="space-y-2">
