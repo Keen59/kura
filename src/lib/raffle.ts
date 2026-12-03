@@ -24,7 +24,7 @@ export function sessionWinners(state: RaffleState): Winner[] {
 }
 
 export function eligible(state: RaffleState): Participant[] {
-  const won = new Set(sessionWinners(state).map((winner) => winner.key))
+  const won = new Set(state.winners.map((winner) => winner.key))
   const seen = new Set<string>()
   const pool: Participant[] = []
   for (const person of state.participants) {
@@ -82,7 +82,7 @@ export function confirmWinner(
   prize: Prize,
   at = new Date().toISOString(),
 ): RaffleState {
-  if (sessionWinners(state).some((winner) => winner.key === participant.key)) return state
+  if (state.winners.some((winner) => winner.key === participant.key)) return state
   const winner: Winner = {
     id: createId(),
     participantId: participant.id,
@@ -181,8 +181,8 @@ export function addParticipant(
   const key = normalizeStudentId(number)
   if (!display) return { state, error: "İsim yaz." }
   if (!looksLikeStudentId(number)) return { state, error: "Öğrenci numarası yaz." }
-  if (sessionWinners(state).some((winner) => winner.key === key)) {
-    return { state, error: "Bu numara bu oturumda çıktı." }
+  if (state.winners.some((winner) => winner.key === key)) {
+    return { state, error: "Bu numara zaten çıktı." }
   }
   const base: RaffleState = state.usingSample
     ? { ...state, participants: [], winners: [], dismissed: [], usingSample: false }

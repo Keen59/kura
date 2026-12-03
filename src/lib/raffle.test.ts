@@ -48,7 +48,7 @@ test("a row without a student number is skipped", () => {
   assert.equal(result.skipped, 1)
 })
 
-test("a confirmed winner cannot be drawn again in this session", () => {
+test("a confirmed winner cannot be drawn again", () => {
   let state = mergeParticipants(emptyState(), rows).state
   const prize: Prize = { id: "p1", name: "Birincilik", slots: 1 }
   state = { ...state, prizes: [prize] }
@@ -63,7 +63,7 @@ test("a confirmed winner cannot be drawn again in this session", () => {
   assert.equal(activePrize(state), null)
 })
 
-test("the next session puts a previous winner back in the pool", () => {
+test("the next session does not put a previous winner back in the pool", () => {
   let state = mergeParticipants(emptyState(), rows).state
   const prize: Prize = { id: "p1", name: "Ödül", slots: 1 }
   const winner = state.participants[0]
@@ -71,8 +71,8 @@ test("the next session puts a previous winner back in the pool", () => {
   state = confirmWinner(state, winner, prize)
   state = nextSession(state)
   assert.equal(state.session, 2)
-  assert.equal(eligible(state).length, 3)
-  assert.equal(eligible(state).some((person) => person.key === winner.key), true)
+  assert.equal(eligible(state).length, 2)
+  assert.equal(eligible(state).some((person) => person.key === winner.key), false)
 })
 
 test("drawing the whole pool gives each student number one win", () => {
@@ -155,7 +155,7 @@ test("the reel always lands on the selected person", () => {
   }
 })
 
-test("manual add rejects a number who already won this session", () => {
+test("manual add rejects a number who already won", () => {
   let state = mergeParticipants(emptyState(), [
     { name: "Nazlı Korkmaz", detail: "", studentId: "2020123555" },
   ]).state
@@ -163,6 +163,6 @@ test("manual add rejects a number who already won this session", () => {
   assert.ok(person)
   state = confirmWinner(state, person, { id: "p", name: "Ödül", slots: 1 })
   const added = addParticipant(state, "nazlı korkmaz", "2020123555")
-  assert.equal(added.error, "Bu numara bu oturumda çıktı.")
+  assert.equal(added.error, "Bu numara zaten çıktı.")
   assert.equal(added.state.participants.length, 1)
 })

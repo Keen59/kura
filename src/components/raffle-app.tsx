@@ -349,7 +349,7 @@ export function RaffleApp() {
     )
   })
   const currentWinners = sessionWinners(state)
-  const wonKeys = new Set(currentWinners.map((winner) => winner.key))
+  const wonKeys = new Set(state.winners.map((winner) => winner.key))
   const winnerIndex =
     phase.kind === "idle" ? null : state.participants.findIndex((person) => person.id === phase.winner.id)
 
@@ -429,8 +429,8 @@ export function RaffleApp() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Bilet öğrenci numarasına göre. Aynı numara tek kişi sayılır. Bu oturumda çıkan numara
-                  tekrar gelmez; sahnede bu kural görünmez. Yeni oturumda herkes yeniden aday olur.
+                  Bilet öğrenci numarasına göre. Aynı numara tek kişi sayılır. Çıkan numara bir daha
+                  çekilmez; ismi çarkta durur. Sahnede bu kural görünmez.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" onClick={() => fileRef.current?.click()}>
@@ -899,8 +899,8 @@ export function RaffleApp() {
           <DialogHeader>
             <DialogTitle>Oturum {state.session + 1} açılsın mı?</DialogTitle>
             <DialogDescription>
-              Liste durur. Bu oturumun kazananları kayıttadır. Yeni oturumda her numara yeniden çekilebilir;
-              salondakiler kuralı görmez.
+              Liste ve çark durur. Daha önce çıkan numaralar yeni oturumda da çekilmez; isimleri çarkta
+              kalır.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

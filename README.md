@@ -2,7 +2,7 @@
 
 Yarınki yazılımcı gecesinin çekiliş sahnesi. Katılımcılar hazır Google Formu doldurur. İsimler ve öğrenci numaraları buraya alınır, sahnede çekilir.
 
-Bilet **öğrenci numarasına** göredir, isme değil. Aynı numara tek kişidir. Bir oturumda çıkan numara o oturumda tekrar gelmez. Salondakiler bunu görmez: çarkta isimler durur, sahnede “bir daha çıkmaz” yazmaz. **Sonraki oturum** deyince herkes yeniden aday olur.
+Bilet **öğrenci numarasına** göredir, isme değil. Aynı numara tek kişidir. Bir kez çıkan numara bir daha çekilmez; ismi çarkta durur. Salondakiler kuralı görmez. **Sonraki oturum** yeni on çekiliş içindir, kazananlar havuza dönmez.
 
 ## Yarın
 
@@ -15,7 +15,7 @@ Altı oturum, her oturumda on çekiliş varsayımı:
    - Form bir E-Tabloya bağlıysa adres çubuğundaki bağlantıyı yapıştır. Tablonun paylaşımı “bağlantıya sahip olan herkes görüntüleyici” olmalı. **Şimdi al** listeyi çeker; açıkken yeni yanıtlar kendiliğinden eklenir.
 4. Projeksiyonda **Sahne**. Boşluk tuşu çeker.
 5. Kişi salondaysa **Kazanan burada**. Değilse **Salonda değil**: bu ödülü geçer, bir sonrakine bakılır.
-6. Oturum bitince **Sonraki oturum**. Liste kalır, o oturumun kazananları kayıttadır, yeni oturumda numaralar yeniden çekilebilir.
+6. Oturum bitince **Sonraki oturum**. Liste ve çark durur; çıkan numaralar yeni oturumda da çekilmez.
 7. Gün bitince **Kazananları indir**. CSV’de oturum ve öğrenci numarası da vardır.
 
 Formu iki kez dolduran aynı numaraysa tek bilet olur. İki kişi aynı adı paylaşıyorsa numaraları ayırır.
