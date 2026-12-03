@@ -21,7 +21,7 @@ const display = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: "Kura",
-  description: "Yazılımcı gecesi çekilişi.",
+  description: "Etkinlik çekilişi.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

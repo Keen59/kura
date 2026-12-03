@@ -17,12 +17,10 @@ export type StagePhase =
   | { kind: "revealed"; winner: Participant; prizeName: string; prizeId: string; slices: string[] }
 
 export function StageView({
-  title,
   phase,
   prizeName,
   names,
   total,
-  session,
   winnerIndex,
   winners,
   formUrl,
@@ -40,12 +38,10 @@ export function StageView({
   className,
 }: {
   className?: string
-  title: string
   phase: StagePhase
   prizeName: string
   names: string[]
   total: number
-  session: number
   winnerIndex: number | null
   winners: Winner[]
   formUrl: string
@@ -83,26 +79,22 @@ export function StageView({
       <Starfield />
       <div className="stage-grain pointer-events-none absolute inset-0 opacity-30" />
       <Confetti token={revealed ? phase.winner.id : ""} />
-      <div className="relative flex items-start justify-between gap-4 px-5 pt-4 sm:px-8">
-        <div>
-          <p className="text-[11px] font-medium tracking-[0.32em] text-primary/85 uppercase">
-            Gece kura · Oturum {session}
-          </p>
-          <p className="font-display mt-1 max-w-xl text-lg text-balance text-foreground/90 sm:text-2xl">{title}</p>
+      {usingSample || onShowSetup ? (
+        <div className="relative flex items-start justify-end gap-4 px-5 pt-4 sm:px-8">
+          <div className="flex items-center gap-2">
+            {usingSample ? (
+              <p className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-medium tracking-wide text-primary uppercase">
+                Prova listesi
+              </p>
+            ) : null}
+            {onShowSetup ? (
+              <Button type="button" variant="secondary" onClick={onShowSetup}>
+                Kurulum
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {usingSample ? (
-            <p className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-medium tracking-wide text-primary uppercase">
-              Prova listesi
-            </p>
-          ) : null}
-          {onShowSetup ? (
-            <Button type="button" variant="secondary" onClick={onShowSetup}>
-              Kurulum
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      ) : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-2 text-center sm:px-10">
         <p className="text-xs font-medium tracking-[0.32em] text-primary uppercase">{currentPrize}</p>

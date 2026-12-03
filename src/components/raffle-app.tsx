@@ -382,20 +382,7 @@ export function RaffleApp() {
     >
       <Starfield />
       {!presentation ? (
-        <header className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
-          <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-            <p className="text-[11px] font-medium tracking-[0.32em] text-primary uppercase">Gece kura</p>
-            <input
-              aria-label="Etkinlik adı"
-              value={state.title}
-              onChange={(event) => {
-                const title = event.target.value
-                commit({ ...stateRef.current, title })
-              }}
-              className="font-display w-full bg-transparent text-2xl outline-none placeholder:text-foreground/30"
-              placeholder="Yazılımcı gecesi"
-            />
-          </div>
+        <header className="relative z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
           <Badge variant="secondary">Oturum {state.session}</Badge>
           <Badge variant="secondary">{sessionWinners(state).length} çekiliş</Badge>
           <Button
@@ -769,12 +756,10 @@ export function RaffleApp() {
         <div className={presentation ? "h-dvh" : "order-1 min-h-0 lg:order-2 lg:h-full"}>
           <StageView
             className={presentation ? "h-dvh min-h-0" : "h-full"}
-            title={state.title.trim() || "Yazılımcı gecesi"}
             phase={phase}
             prizeName={prizeName}
             names={state.participants.map((person) => person.name)}
             total={state.participants.length}
-            session={state.session}
             winnerIndex={winnerIndex != null && winnerIndex >= 0 ? winnerIndex : null}
             winners={currentWinners}
             formUrl={state.formUrl}
