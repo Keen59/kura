@@ -13,19 +13,17 @@ test("an empty list still draws a wheel", () => {
 })
 
 test("a single name fills the wheel", () => {
-  const slices = buildSlices(["Ayşe Yılmaz"], "Ayşe Yılmaz")
+  const slices = buildSlices(["Ayşe Yılmaz"])
   assert.equal(slices.length, 8)
   assert.ok(slices.every((name) => name === "Ayşe Yılmaz"))
 })
 
-test("a long list always keeps the winner on the wheel", () => {
+test("a long list keeps every name on the wheel", () => {
   const names = Array.from({ length: 40 }, (_, i) => `Kişi ${i + 1}`)
-  for (let i = 0; i < 12; i++) {
-    const winner = names[i] ?? "Kişi 1"
-    const slices = buildSlices(names, winner, 12)
-    assert.equal(slices.length, 12)
-    assert.ok(slices.includes(winner))
-  }
+  const slices = buildSlices(names)
+  assert.equal(slices.length, 40)
+  assert.ok(slices.includes("Kişi 7"))
+  assert.deepEqual(slices, names)
 })
 
 test("the pointer math lands on the chosen slice", () => {

@@ -108,8 +108,9 @@ export function PrizeWheel({
             const mid = start + slice / 2
             const fill = SLICE_FILL[index % SLICE_FILL.length]
             const ink = SLICE_INK[index % SLICE_INK.length]
-            const pos = polar(CX, CY, slices.length > 8 ? 78 : 70, mid)
+            const pos = polar(CX, CY, slices.length > 16 ? 82 : slices.length > 8 ? 78 : 70, mid)
             const won = Boolean(winnerName && name === winnerName && !spinning)
+            const label = sliceCaption(name, slices.length)
             return (
               <g key={`${name}-${index}`}>
                 <path d={slicePath(CX, CY, INNER, OUTER, start, end)} fill={fill} />
@@ -119,21 +120,23 @@ export function PrizeWheel({
                     d={slicePath(CX, CY, INNER, OUTER, start, end)}
                     fill="none"
                     stroke="#A0E0EF"
-                    strokeWidth="1.6"
+                    strokeWidth={slices.length > 24 ? 0.7 : 1.6}
                   />
                 ) : null}
-                <text
-                  x={pos.x}
-                  y={pos.y}
-                  fill={ink}
-                  fontSize={slices.length > 10 ? 8 : slices.length > 6 ? 9.2 : 11}
-                  fontWeight={700}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  transform={`rotate(${mid + 90} ${pos.x} ${pos.y})`}
-                >
-                  {sliceCaption(name, slices.length)}
-                </text>
+                {label ? (
+                  <text
+                    x={pos.x}
+                    y={pos.y}
+                    fill={ink}
+                    fontSize={slices.length > 24 ? 5.5 : slices.length > 16 ? 6.5 : slices.length > 10 ? 8 : slices.length > 6 ? 9.2 : 11}
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    transform={`rotate(${mid + 90} ${pos.x} ${pos.y})`}
+                  >
+                    {label}
+                  </text>
+                ) : null}
               </g>
             )
           })}

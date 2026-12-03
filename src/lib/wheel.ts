@@ -1,32 +1,11 @@
-export const MAX_SLICES = 12
-
 export const SLICE_FILL = ["#1B365D", "#005A9C", "#60C1E5", "#A0E0EF"] as const
 export const SLICE_INK = ["#A0E0EF", "#A0E0EF", "#1B365D", "#1B365D"] as const
 
-export function shuffle<T>(items: T[]): T[] {
-  const next = [...items]
-  for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const a = next[i]
-    const b = next[j]
-    if (a === undefined || b === undefined) continue
-    next[i] = b
-    next[j] = a
-  }
-  return next
-}
-
-export function buildSlices(names: string[], winner?: string | null, max = MAX_SLICES): string[] {
+export function buildSlices(names: string[]): string[] {
   const unique = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
   if (unique.length === 0) return ["Hazır", "Hazır", "Hazır", "Hazır", "Hazır", "Hazır"]
   if (unique.length === 1) return Array.from({ length: 8 }, () => unique[0] ?? "Hazır")
-  if (unique.length <= max) return unique
-  const rest = shuffle(unique.filter((name) => name !== winner))
-  const picked = rest.slice(0, winner && unique.includes(winner) ? max - 1 : max)
-  if (winner && unique.includes(winner)) {
-    picked.splice(Math.floor(Math.random() * (picked.length + 1)), 0, winner)
-  }
-  return picked.slice(0, max)
+  return unique
 }
 
 export function sliceAngle(count: number): number {
@@ -89,8 +68,10 @@ export function shortLabel(name: string, slices: number): string {
 }
 
 export function sliceCaption(name: string, slices: number): string {
+  if (slices > 40) return ""
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const first = parts[0] ?? name
+  if (slices > 24) return shortLabel(first.slice(0, 1), slices)
   if (slices > 8) return shortLabel(first, slices)
   if (slices > 4 && parts.length > 1) {
     const last = parts.at(-1) ?? ""

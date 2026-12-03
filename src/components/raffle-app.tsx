@@ -236,10 +236,7 @@ export function RaffleApp() {
         winner,
         prizeName,
         prizeId,
-        slices: buildSlices(
-          nextPool.map((person) => person.name),
-          winner.name,
-        ),
+        slices: buildSlices(nextPool.map((person) => person.name)),
       })
     },
     [clearTimers, commit],
