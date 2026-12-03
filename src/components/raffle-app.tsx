@@ -33,6 +33,7 @@ import { Starfield } from "@/components/starfield"
 import { extractPeople, parseCsv } from "@/lib/csv"
 import { parseSheetTarget } from "@/lib/sheet-url"
 import { displayName, formatIstanbul } from "@/lib/names"
+import { extractStudentId } from "@/lib/student"
 import {
   activePrize,
   addParticipant,
@@ -41,7 +42,10 @@ import {
   eligible,
   emptyState,
   ensurePrize,
+  nextSession,
+  openSessionDraws,
   mergeParticipants,
+  sessionWinners,
   movePrize,
   pickOne,
   removeParticipant,
@@ -68,6 +72,7 @@ type DialogState =
   | "paste"
   | "reset-winners"
   | "reset-all"
+  | "next-session"
   | "sample"
   | { type: "drop-prize"; id: string }
 
@@ -85,6 +90,7 @@ export function RaffleApp() {
   const [dialog, setDialog] = useState<DialogState>(null)
   const [query, setQuery] = useState("")
   const [draftName, setDraftName] = useState("")
+  const [draftStudent, setDraftStudent] = useState("")
   const [paste, setPaste] = useState("")
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingName, setEditingName] = useState("")
@@ -232,12 +238,13 @@ export function RaffleApp() {
       busy.current = true
       const prizeName = ensured.prize.name
       const prizeId = ensured.prize.id
+      const roster = ensured.state.participants
       setPhase({
         kind: "spinning",
         winner,
         prizeName,
         prizeId,
-        slices: buildSlices(nextPool.map((person) => person.name)),
+        slices: buildSlices(roster.map((person) => person.name)),
       })
     },
     [clearTimers, commit],
@@ -337,10 +344,14 @@ export function RaffleApp() {
     if (!needle) return true
     return (
       person.name.toLocaleLowerCase("tr").includes(needle) ||
+      person.studentId.toLocaleLowerCase("tr").includes(needle) ||
       person.detail.toLocaleLowerCase("tr").includes(needle)
     )
   })
-  const wonKeys = new Set(state.winners.map((winner) => winner.key))
+  const currentWinners = sessionWinners(state)
+  const wonKeys = new Set(currentWinners.map((winner) => winner.key))
+  const winnerIndex =
+    phase.kind === "idle" ? null : state.participants.findIndex((person) => person.id === phase.winner.id)
 
   return (
     <div
@@ -385,7 +396,8 @@ export function RaffleApp() {
               placeholder="Yazılımcı gecesi"
             />
           </div>
-          <Badge variant="secondary">{pool.length} kaldı</Badge>
+          <Badge variant="secondary">Oturum {state.session}</Badge>
+          <Badge variant="secondary">{sessionWinners(state).length} çekiliş</Badge>
           <Button
             type="button"
             variant="ghost"
@@ -417,8 +429,8 @@ export function RaffleApp() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Birçok şirketten yazılımcılar aynı havuzda. Form yanıtlarından CSV indir ya da bağlı
-                  E-Tablonun bağlantısını yapıştır. Aynı isim tek bilet sayılır. Kazanan bir daha çıkmaz.
+                  Bilet öğrenci numarasına göre. Aynı numara tek kişi sayılır. Bu oturumda çıkan numara
+                  tekrar gelmez; sahnede bu kural görünmez. Yeni oturumda herkes yeniden aday olur.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" onClick={() => fileRef.current?.click()}>
@@ -504,15 +516,36 @@ export function RaffleApp() {
                   <Input
                     aria-label="İsim ekle"
                     value={draftName}
-                    placeholder="Tek isim ekle"
+                    placeholder="İsim"
                     onChange={(event) => setDraftName(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return
                       event.preventDefault()
-                      const result = addParticipant(stateRef.current, draftName)
+                      const result = addParticipant(stateRef.current, draftName, draftStudent)
                       commit(result.state)
                       if (result.error) toast.error(result.error)
-                      else setDraftName("")
+                      else {
+                        setDraftName("")
+                        setDraftStudent("")
+                      }
+                    }}
+                  />
+                  <Input
+                    aria-label="Öğrenci numarası"
+                    value={draftStudent}
+                    placeholder="Numara"
+                    className="w-36 shrink-0"
+                    onChange={(event) => setDraftStudent(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      const result = addParticipant(stateRef.current, draftName, draftStudent)
+                      commit(result.state)
+                      if (result.error) toast.error(result.error)
+                      else {
+                        setDraftName("")
+                        setDraftStudent("")
+                      }
                     }}
                   />
                   <Button
@@ -521,10 +554,13 @@ export function RaffleApp() {
                     size="icon"
                     aria-label="İsmi ekle"
                     onClick={() => {
-                      const result = addParticipant(stateRef.current, draftName)
+                      const result = addParticipant(stateRef.current, draftName, draftStudent)
                       commit(result.state)
                       if (result.error) toast.error(result.error)
-                      else setDraftName("")
+                      else {
+                        setDraftName("")
+                        setDraftStudent("")
+                      }
                     }}
                   >
                     <Plus />
@@ -533,7 +569,7 @@ export function RaffleApp() {
                 <Input
                   aria-label="Katılımcı ara"
                   value={query}
-                  placeholder="Ara"
+                  placeholder="İsim veya numara"
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 {state.participants.length === 0 ? (
@@ -576,8 +612,12 @@ export function RaffleApp() {
                               <span translate="no" className={`block truncate ${won ? "text-muted-foreground line-through" : ""}`}>
                                 {person.name}
                               </span>
-                              {person.detail ? (
-                                <span className="block truncate text-xs text-muted-foreground">{person.detail}</span>
+                              {person.studentId || person.detail ? (
+                                <span className="block truncate text-xs text-muted-foreground">
+                                  {person.studentId}
+                                  {person.studentId && person.detail ? " · " : ""}
+                                  {person.detail}
+                                </span>
                               ) : null}
                             </button>
                           )}
@@ -611,18 +651,14 @@ export function RaffleApp() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => {
-                      let next = stateRef.current
-                      for (const name of ["1. ödül", "2. ödül", "3. ödül"]) next = addPrize(next, name)
-                      commit(next)
-                    }}
+                    onClick={() => commit(openSessionDraws(stateRef.current))}
                   >
-                    Üç ödül aç
+                    10 çekiliş aç
                   </Button>
                 ) : null}
                 <ul className="space-y-2">
                   {state.prizes.map((item, index) => {
-                    const filled = state.winners.filter((winner) => winner.prizeId === item.id).length
+                    const filled = currentWinners.filter((winner) => winner.prizeId === item.id).length
                     const current = prize?.id === item.id
                     return (
                       <li key={item.id} className="rounded-xl border border-border p-2">
@@ -712,13 +748,16 @@ export function RaffleApp() {
                 <Download />
                 Kazananları indir
               </Button>
+              <Button type="button" variant="outline" onClick={() => setDialog("next-session")}>
+                Sonraki oturum
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
-                disabled={state.winners.length === 0}
+                disabled={currentWinners.length === 0}
                 onClick={() => setDialog("reset-winners")}
               >
-                Kazananları sıfırla
+                Bu oturumu sıfırla
               </Button>
               <Button type="button" variant="ghost" onClick={() => setDialog("reset-all")}>
                 Her şeyi sil
@@ -733,10 +772,11 @@ export function RaffleApp() {
             title={state.title.trim() || "Yazılımcı gecesi"}
             phase={phase}
             prizeName={prizeName}
-            names={pool.map((person) => person.name)}
-            remaining={pool.length}
+            names={state.participants.map((person) => person.name)}
             total={state.participants.length}
-            winners={state.winners}
+            session={state.session}
+            winnerIndex={winnerIndex != null && winnerIndex >= 0 ? winnerIndex : null}
+            winners={currentWinners}
             formUrl={state.formUrl}
             usingSample={state.usingSample}
             skipped={skipped.size}
@@ -773,13 +813,13 @@ export function RaffleApp() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>İsimleri yapıştır</DialogTitle>
-            <DialogDescription>Her satıra bir kişi. E-posta varsa yanına yazabilirsin.</DialogDescription>
+            <DialogDescription>Her satıra isim ve öğrenci numarası. E-posta isteğe bağlı.</DialogDescription>
           </DialogHeader>
           <Textarea
             value={paste}
             onChange={(event) => setPaste(event.target.value)}
             className="min-h-40"
-            placeholder={"Ayşe Yılmaz\nMehmet Kaya, mehmet@example.com"}
+            placeholder={"Ayşe Yılmaz, 2020123456\nMehmet Kaya, 2020123789"}
           />
           <DialogFooter>
             <Button
@@ -787,7 +827,7 @@ export function RaffleApp() {
               onClick={() => {
                 const people = peopleFromText(paste)
                 if (people.length === 0) {
-                  toast.error("Yapıştırılan yerde isim yok.")
+                  toast.error("Yapıştırılan yerde isim ve öğrenci numarası yok.")
                   return
                 }
                 applyRows(people)
@@ -826,16 +866,21 @@ export function RaffleApp() {
       <Dialog open={dialog === "reset-winners"} onOpenChange={(open) => setDialog(open ? "reset-winners" : null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Kazananlar silinsin mi?</DialogTitle>
+            <DialogTitle>Bu oturumun kazananları silinsin mi?</DialogTitle>
             <DialogDescription>
-              İsimler listede kalır, herkes yeniden çekilebilir. Provadan sonra bunu kullan.
+              Liste durur. Bu oturumda çıkan numaralar yeniden çekilebilir. Önceki oturumların kaydı kalır.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               type="button"
               onClick={() => {
-                commit({ ...stateRef.current, winners: [] })
+                commit({
+                  ...stateRef.current,
+                  winners: stateRef.current.winners.filter(
+                    (winner) => winner.session !== stateRef.current.session,
+                  ),
+                })
                 const empty = new Set<string>()
                 skippedRef.current = empty
                 setSkipped(empty)
@@ -843,7 +888,34 @@ export function RaffleApp() {
                 setDialog(null)
               }}
             >
-              Kazananları sıfırla
+              Bu oturumu sıfırla
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialog === "next-session"} onOpenChange={(open) => setDialog(open ? "next-session" : null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Oturum {state.session + 1} açılsın mı?</DialogTitle>
+            <DialogDescription>
+              Liste durur. Bu oturumun kazananları kayıttadır. Yeni oturumda her numara yeniden çekilebilir;
+              salondakiler kuralı görmez.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              onClick={() => {
+                commit(nextSession(stateRef.current))
+                const empty = new Set<string>()
+                skippedRef.current = empty
+                setSkipped(empty)
+                setPhase({ kind: "idle" })
+                setDialog(null)
+              }}
+            >
+              Sonraki oturum
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -883,7 +955,7 @@ export function RaffleApp() {
           <DialogHeader>
             <DialogTitle>Bu ödülün kazananı da silinsin mi?</DialogTitle>
             <DialogDescription>
-              Ödül kalkınca o ödülü kazanan kişi havuza döner ve yeniden çıkabilir.
+              Ödül kalkınca o çekilişin kaydı da silinir.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -906,10 +978,12 @@ export function RaffleApp() {
 
 function importMessage(result: ImportResult, sampleCleared: boolean): string {
   if (result.added === 0) {
-    return result.merged > 0 ? "Yeni isim yok. Tekrar kayıtlar zaten tek bilete indirilmiş." : "Yeni isim yok."
+    if (result.skipped > 0 && result.merged === 0) return "Numarasız satırlar alınmadı. Öğrenci numarası şart."
+    return result.merged > 0 ? "Yeni numara yok. Tekrar kayıtlar zaten tek bilete indirilmiş." : "Yeni isim yok."
   }
   const parts = [`${result.added} kişi eklendi`]
-  if (result.merged > 0) parts.push(`${result.merged} tekrar kayıt tek bilete indirildi`)
+  if (result.merged > 0) parts.push(`${result.merged} tekrar numara tek bilete indirildi`)
+  if (result.skipped > 0) parts.push(`${result.skipped} satır numarasız atlandı`)
   if (sampleCleared) parts.unshift("Prova listesi kalktı")
   return `${parts.join(". ")}.`
 }
@@ -920,9 +994,11 @@ function peopleFromText(text: string): PersonRow[] {
     const trimmed = line.trim()
     if (!trimmed) continue
     const email = trimmed.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? ""
-    const name = displayName(email ? trimmed.replace(email, "").replace(/[\s,;|–—-]+$/g, "") : trimmed)
-    if (!name) continue
-    people.push({ name, detail: email })
+    const withoutEmail = email ? trimmed.replace(email, " ") : trimmed
+    const parsed = extractStudentId(withoutEmail)
+    const name = displayName(parsed.rest)
+    if (!name || !parsed.studentId) continue
+    people.push({ name, detail: email, studentId: parsed.studentId })
   }
   return people
 }

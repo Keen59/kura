@@ -4,10 +4,10 @@ export const SLICE_WIN = "#a78bfa"
 export const SLICE_WIN_INK = "#f8f4ff"
 
 export function buildSlices(names: string[]): string[] {
-  const unique = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
-  if (unique.length === 0) return ["Hazır", "Hazır", "Hazır", "Hazır", "Hazır", "Hazır"]
-  if (unique.length === 1) return Array.from({ length: 8 }, () => unique[0] ?? "Hazır")
-  return unique
+  const list = names.map((name) => name.trim()).filter(Boolean)
+  if (list.length === 0) return ["Hazır", "Hazır", "Hazır", "Hazır", "Hazır", "Hazır"]
+  if (list.length === 1) return Array.from({ length: 8 }, () => list[0] ?? "Hazır")
+  return list
 }
 
 export function sliceAngle(count: number): number {

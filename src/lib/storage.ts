@@ -48,11 +48,13 @@ export function parseSnapshot(raw: string): RaffleState {
       sheetUrl: typeof record.sheetUrl === "string" ? record.sheetUrl : "",
       autoSync: record.autoSync !== false,
       sound: record.sound !== false,
+      session: Number.isFinite(record.session) ? Math.max(1, Math.round(Number(record.session))) : 1,
       prizes: Array.isArray(record.prizes) ? record.prizes.filter(isPrize).map(cleanPrize) : [],
       participants: Array.isArray(record.participants)
         ? record.participants.filter(isParticipant).map((person) => ({
             ...person,
             detail: typeof person.detail === "string" ? person.detail : "",
+            studentId: typeof person.studentId === "string" ? person.studentId : "",
           }))
         : [],
       winners: Array.isArray(record.winners)
@@ -60,6 +62,8 @@ export function parseSnapshot(raw: string): RaffleState {
             ...winner,
             participantId: winner.participantId ?? "",
             prizeName: winner.prizeName ?? "Ödül",
+            studentId: typeof winner.studentId === "string" ? winner.studentId : "",
+            session: Number.isFinite(winner.session) ? Math.max(1, Math.round(Number(winner.session))) : 1,
             at: winner.at ?? "",
           }))
         : [],

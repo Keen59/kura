@@ -2,6 +2,7 @@ export type Participant = {
   id: string
   name: string
   detail: string
+  studentId: string
   key: string
 }
 
@@ -15,9 +16,11 @@ export type Winner = {
   id: string
   participantId: string
   name: string
+  studentId: string
   key: string
   prizeId: string
   prizeName: string
+  session: number
   at: string
 }
 
@@ -27,6 +30,7 @@ export type RaffleState = {
   sheetUrl: string
   autoSync: boolean
   sound: boolean
+  session: number
   prizes: Prize[]
   participants: Participant[]
   winners: Winner[]
@@ -37,9 +41,11 @@ export type RaffleState = {
 export type PersonRow = {
   name: string
   detail: string
+  studentId: string
 }
 
 export type ImportResult = {
   added: number
   merged: number
+  skipped: number
 }

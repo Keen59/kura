@@ -26,6 +26,7 @@ const INNER = 48
 export function PrizeWheel({
   slices,
   winnerName,
+  winnerIndex,
   spinning,
   spinKey,
   sound,
@@ -33,6 +34,7 @@ export function PrizeWheel({
 }: {
   slices: string[]
   winnerName: string | null
+  winnerIndex?: number | null
   spinning: boolean
   spinKey: string
   sound: boolean
@@ -50,15 +52,15 @@ export function PrizeWheel({
     if (!spinning || !spinKey || slices.length === 0) return
     if (landed.current === spinKey) return
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const winnerIndex = Math.max(
-      0,
-      winnerName ? slices.findIndex((name) => name === winnerName) : 0,
-    )
+    const resolvedWinner =
+      winnerIndex != null && winnerIndex >= 0
+        ? winnerIndex
+        : Math.max(0, winnerName ? slices.findIndex((name) => name === winnerName) : 0)
     const from = rotationRef.current
     const jitter = reduced ? 0 : Math.random() * 2 - 1
     const target = forwardTarget(
       from,
-      landingRemainder(winnerIndex, slices.length, jitter),
+      landingRemainder(resolvedWinner, slices.length, jitter),
       reduced ? 1 : 6,
     )
     const duration = reduced ? 420 : 5600
@@ -84,10 +86,16 @@ export function PrizeWheel({
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [onLanded, slices, sound, spinKey, spinning, winnerName])
+  }, [onLanded, slices, sound, spinKey, spinning, winnerIndex, winnerName])
 
   const slice = sliceAngle(Math.max(1, slices.length))
   const gap = Math.min(1.6, slice * 0.08)
+  const isWon = (index: number, name: string) =>
+    Boolean(
+      !spinning &&
+        winnerName &&
+        (winnerIndex == null ? name === winnerName : index === winnerIndex),
+    )
 
   return (
     <div className="kura-wheel relative mx-auto aspect-square w-[min(86vw,20rem)] sm:w-[min(42vh,25rem)]">
@@ -109,7 +117,7 @@ export function PrizeWheel({
           {slices.map((name, index) => {
             const start = -90 - slice / 2 + index * slice + gap / 2
             const end = start + slice - gap
-            const won = Boolean(winnerName && name === winnerName && !spinning)
+            const won = isWon(index, name)
             const fill = won ? SLICE_WIN : SLICE_FILL[index % SLICE_FILL.length]
             return (
               <path
@@ -124,7 +132,7 @@ export function PrizeWheel({
             const start = -90 - slice / 2 + index * slice + gap / 2
             const end = start + slice - gap
             const mid = start + (end - start) / 2
-            const won = Boolean(winnerName && name === winnerName && !spinning)
+            const won = isWon(index, name)
             const ink = won ? SLICE_WIN_INK : SLICE_INK[index % SLICE_INK.length]
             const pos = polar(CX, CY, slices.length > 16 ? 84 : slices.length > 8 ? 80 : 76, mid)
             const label = sliceCaption(name, slices.length)

@@ -2,12 +2,12 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { extractPeople, parseCsv } from "./csv"
 
-test("parses a Google Form export and keeps one row per name", () => {
+test("parses a Google Form export and keeps one row per student number", () => {
   const csv = [
-    "Zaman damgası,Adınız Soyadınız,E-posta Adresiniz",
-    "2026/12/04 10:00:00,Ayşe Yılmaz,ayse@example.com",
-    "2026/12/04 10:01:00,Mehmet Kaya,mehmet@example.com",
-    '"2026/12/04 10:02:00","Yılmaz, Ali",ali@example.com',
+    "Zaman damgası,Adınız Soyadınız,Öğrenci Numaranız,E-posta Adresiniz",
+    "2026/12/04 10:00:00,Ayşe Yılmaz,2020123001,ayse@example.com",
+    "2026/12/04 10:01:00,Mehmet Kaya,2020123002,mehmet@example.com",
+    '"2026/12/04 10:02:00","Yılmaz, Ali",2020123003,ali@example.com',
   ].join("\n")
   const people = extractPeople(parseCsv(csv))
   assert.deepEqual(
@@ -15,21 +15,37 @@ test("parses a Google Form export and keeps one row per name", () => {
     ["Ayşe Yılmaz", "Mehmet Kaya", "Yılmaz, Ali"],
   )
   assert.equal(people[0]?.detail, "ayse@example.com")
+  assert.equal(people[0]?.studentId, "2020123001")
 })
 
 test("parses semicolon exports and joins ad plus soyad", () => {
-  const csv = ["Zaman damgası;Ad;Soyad;E-posta", "4.12.2026;İrem;Çetin;irem@example.com"].join("\n")
+  const csv = ["Zaman damgası;Ad;Soyad;Öğrenci No;E-posta", "4.12.2026;İrem;Çetin;2020123777;irem@example.com"].join(
+    "\n",
+  )
   const people = extractPeople(parseCsv(csv))
   assert.equal(people.length, 1)
   assert.equal(people[0]?.name, "İrem Çetin")
   assert.equal(people[0]?.detail, "irem@example.com")
+  assert.equal(people[0]?.studentId, "2020123777")
 })
 
-test("reads a headerless name list", () => {
-  const people = extractPeople(parseCsv("Deniz Aksoy\nEce Koç\n"))
+test("skips a row that has a name but no student number", () => {
+  const csv = ["Adınız Soyadınız,Öğrenci Numaranız", "Deniz Aksoy,20260001", "Ece Koç,"].join("\n")
+  const people = extractPeople(parseCsv(csv))
   assert.deepEqual(
     people.map((person) => person.name),
-    ["Deniz Aksoy", "Ece Koç"],
+    ["Deniz Aksoy"],
+  )
+})
+
+test("reads a headerless name and number list", () => {
+  const people = extractPeople(parseCsv("Deniz Aksoy,20260001\nEce Koç,20260002\n"))
+  assert.deepEqual(
+    people.map((person) => [person.name, person.studentId]),
+    [
+      ["Deniz Aksoy", "20260001"],
+      ["Ece Koç", "20260002"],
+    ],
   )
 })
 

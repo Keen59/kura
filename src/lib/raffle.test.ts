@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { normalizeName } from "./names"
+import { normalizeStudentId } from "./student"
 import {
   activePrize,
   addParticipant,
@@ -12,6 +12,7 @@ import {
   fairIndex,
   frameDelay,
   mergeParticipants,
+  nextSession,
   pickOne,
   removeParticipant,
   undoLastWinner,
@@ -19,21 +20,35 @@ import {
 import type { PersonRow, Prize } from "./types"
 
 const rows: PersonRow[] = [
-  { name: "Ayşe Yılmaz", detail: "ayse@example.com" },
-  { name: "ayşe   yılmaz", detail: "ayse@example.com" },
-  { name: "Mehmet Kaya", detail: "" },
-  { name: "İrem Çetin", detail: "irem@example.com" },
+  { name: "Ayşe Yılmaz", detail: "ayse@example.com", studentId: "2020123001" },
+  { name: "ayşe   yılmaz", detail: "ayse@example.com", studentId: "2020123001" },
+  { name: "Mehmet Kaya", detail: "", studentId: "2020123002" },
+  { name: "İrem Çetin", detail: "irem@example.com", studentId: "2020123003" },
 ]
 
-test("the same name is one ticket, whatever the casing", () => {
+test("the same student number is one ticket, even if the name differs", () => {
   const { state, result } = mergeParticipants(emptyState(), rows)
   assert.equal(state.participants.length, 3)
   assert.equal(result.added, 3)
   assert.equal(result.merged, 1)
-  assert.equal(normalizeName("İREM ÇETİN"), state.participants[2]?.key)
+  assert.equal(normalizeStudentId("2020123003"), state.participants[2]?.key)
 })
 
-test("a confirmed winner cannot be drawn again", () => {
+test("the same name with different numbers is two tickets", () => {
+  const { state } = mergeParticipants(emptyState(), [
+    { name: "Ali Veli", detail: "", studentId: "2020123111" },
+    { name: "Ali Veli", detail: "", studentId: "2020123222" },
+  ])
+  assert.equal(state.participants.length, 2)
+})
+
+test("a row without a student number is skipped", () => {
+  const { state, result } = mergeParticipants(emptyState(), [{ name: "Ali Veli", detail: "", studentId: "" }])
+  assert.equal(state.participants.length, 0)
+  assert.equal(result.skipped, 1)
+})
+
+test("a confirmed winner cannot be drawn again in this session", () => {
   let state = mergeParticipants(emptyState(), rows).state
   const prize: Prize = { id: "p1", name: "Birincilik", slots: 1 }
   state = { ...state, prizes: [prize] }
@@ -48,7 +63,19 @@ test("a confirmed winner cannot be drawn again", () => {
   assert.equal(activePrize(state), null)
 })
 
-test("drawing the whole pool gives each person one win", () => {
+test("the next session puts a previous winner back in the pool", () => {
+  let state = mergeParticipants(emptyState(), rows).state
+  const prize: Prize = { id: "p1", name: "Ödül", slots: 1 }
+  const winner = state.participants[0]
+  assert.ok(winner)
+  state = confirmWinner(state, winner, prize)
+  state = nextSession(state)
+  assert.equal(state.session, 2)
+  assert.equal(eligible(state).length, 3)
+  assert.equal(eligible(state).some((person) => person.key === winner.key), true)
+})
+
+test("drawing the whole pool gives each student number one win", () => {
   let state = mergeParticipants(emptyState(), rows).state
   const prize: Prize = { id: "all", name: "Ödül", slots: 10 }
   state = { ...state, prizes: [prize] }
@@ -74,12 +101,14 @@ test("undo puts the last winner back in the pool", () => {
   assert.equal(eligible(state).length, 3)
 })
 
-test("a removed name does not return on the next import", () => {
-  let state = mergeParticipants(emptyState(), [{ name: "Ali Veli", detail: "" }]).state
+test("a removed number does not return on the next import", () => {
+  let state = mergeParticipants(emptyState(), [
+    { name: "Ali Veli", detail: "", studentId: "2020123999" },
+  ]).state
   const id = state.participants[0]?.id
   assert.ok(id)
   state = removeParticipant(state, id)
-  const again = mergeParticipants(state, [{ name: "Ali Veli", detail: "" }])
+  const again = mergeParticipants(state, [{ name: "Ali Veli", detail: "", studentId: "2020123999" }])
   assert.equal(again.state.participants.length, 0)
   assert.equal(again.result.merged, 1)
 })
@@ -126,12 +155,14 @@ test("the reel always lands on the selected person", () => {
   }
 })
 
-test("manual add rejects a person who already won", () => {
-  let state = mergeParticipants(emptyState(), [{ name: "Nazlı Korkmaz", detail: "" }]).state
+test("manual add rejects a number who already won this session", () => {
+  let state = mergeParticipants(emptyState(), [
+    { name: "Nazlı Korkmaz", detail: "", studentId: "2020123555" },
+  ]).state
   const person = state.participants[0]
   assert.ok(person)
   state = confirmWinner(state, person, { id: "p", name: "Ödül", slots: 1 })
-  const added = addParticipant(state, "nazlı korkmaz")
-  assert.equal(added.error, "Bu isim zaten kazandı.")
+  const added = addParticipant(state, "nazlı korkmaz", "2020123555")
+  assert.equal(added.error, "Bu numara bu oturumda çıktı.")
   assert.equal(added.state.participants.length, 1)
 })

@@ -21,8 +21,9 @@ export function StageView({
   phase,
   prizeName,
   names,
-  remaining,
   total,
+  session,
+  winnerIndex,
   winners,
   formUrl,
   usingSample,
@@ -43,8 +44,9 @@ export function StageView({
   phase: StagePhase
   prizeName: string
   names: string[]
-  remaining: number
   total: number
+  session: number
+  winnerIndex: number | null
   winners: Winner[]
   formUrl: string
   usingSample: boolean
@@ -83,7 +85,9 @@ export function StageView({
       <Confetti token={revealed ? phase.winner.id : ""} />
       <div className="relative flex items-start justify-between gap-4 px-5 pt-4 sm:px-8">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.32em] text-primary/85 uppercase">Gece kura</p>
+          <p className="text-[11px] font-medium tracking-[0.32em] text-primary/85 uppercase">
+            Gece kura · Oturum {session}
+          </p>
           <p className="font-display mt-1 max-w-xl text-lg text-balance text-foreground/90 sm:text-2xl">{title}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -106,6 +110,7 @@ export function StageView({
           <PrizeWheel
             slices={slices}
             winnerName={winnerName}
+            winnerIndex={winnerIndex}
             spinning={spinning}
             spinKey={spinning ? `${phase.winner.id}-${phase.prizeId}` : ""}
             sound={sound}
@@ -128,11 +133,11 @@ export function StageView({
         <p className="mt-2 text-sm text-foreground/70">
           {total === 0
             ? "Katılımcılar gelince çark burada döner."
-            : remaining === 0
-              ? "Havuz bitti. Kazanan herkes bir kez çıktı."
-              : spinning
-                ? "Çark dönüyor"
-                : `${remaining} kişi kaldı · ${total} kayıt`}
+            : spinning
+              ? "Çark dönüyor"
+              : revealed
+                ? currentPrize
+                : `${total} kişi`}
         </p>
 
         <div className="mt-5 flex w-full max-w-xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -167,8 +172,8 @@ export function StageView({
         </div>
         <p className="mt-3 max-w-md text-xs leading-5 text-foreground/55">
           {revealed
-            ? "Onaylanan isim bir daha çıkmaz. Salonda olmayan kişi bu ödülü kaçırır, sonraki ödüllerde havuzda kalır."
-            : "Kalan herkesin şansı eşit. Boşluk tuşu da çevirir."}
+            ? "Salonda değilse bu tur geçer, bir sonrakine bakılır."
+            : "Boşluk tuşu da çevirir."}
         </p>
         {skipped > 0 ? (
           <button

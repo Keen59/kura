@@ -26,6 +26,13 @@ test("a long list keeps every name on the wheel", () => {
   assert.deepEqual(slices, names)
 })
 
+test("two people with the same name keep two slices", () => {
+  const slices = buildSlices(["Ali Veli", "Ayşe", "Ali Veli"])
+  assert.equal(slices.length, 3)
+  assert.equal(slices[0], "Ali Veli")
+  assert.equal(slices[2], "Ali Veli")
+})
+
 test("the pointer math lands on the chosen slice", () => {
   for (const count of [2, 3, 8, 12, 18]) {
     for (let index = 0; index < count; index++) {

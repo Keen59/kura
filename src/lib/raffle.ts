@@ -1,5 +1,6 @@
-import { createId, displayName, formatIstanbul, normalizeName } from "./names"
-import { SAMPLE_NAMES } from "./sample"
+import { createId, displayName, formatIstanbul } from "./names"
+import { SAMPLE_PEOPLE } from "./sample"
+import { displayStudentId, looksLikeStudentId, normalizeStudentId } from "./student"
 import type { ImportResult, Participant, PersonRow, Prize, RaffleState, Winner } from "./types"
 
 export function emptyState(): RaffleState {
@@ -9,6 +10,7 @@ export function emptyState(): RaffleState {
     sheetUrl: "",
     autoSync: true,
     sound: true,
+    session: 1,
     prizes: [],
     participants: [],
     winners: [],
@@ -17,8 +19,12 @@ export function emptyState(): RaffleState {
   }
 }
 
+export function sessionWinners(state: RaffleState): Winner[] {
+  return state.winners.filter((winner) => winner.session === state.session)
+}
+
 export function eligible(state: RaffleState): Participant[] {
-  const won = new Set(state.winners.map((winner) => winner.key))
+  const won = new Set(sessionWinners(state).map((winner) => winner.key))
   const seen = new Set<string>()
   const pool: Participant[] = []
   for (const person of state.participants) {
@@ -52,7 +58,7 @@ export function pickOne<T>(items: T[], random: () => number = randomUint32): T |
 
 export function activePrize(state: RaffleState): Prize | null {
   for (const prize of state.prizes) {
-    const won = state.winners.filter((winner) => winner.prizeId === prize.id).length
+    const won = sessionWinners(state).filter((winner) => winner.prizeId === prize.id).length
     if (won < prize.slots) return prize
   }
   return null
@@ -76,17 +82,23 @@ export function confirmWinner(
   prize: Prize,
   at = new Date().toISOString(),
 ): RaffleState {
-  if (state.winners.some((winner) => winner.key === participant.key)) return state
+  if (sessionWinners(state).some((winner) => winner.key === participant.key)) return state
   const winner: Winner = {
     id: createId(),
     participantId: participant.id,
     name: participant.name,
+    studentId: participant.studentId,
     key: participant.key,
     prizeId: prize.id,
     prizeName: prize.name,
+    session: state.session,
     at,
   }
   return { ...state, winners: [...state.winners, winner] }
+}
+
+export function nextSession(state: RaffleState): RaffleState {
+  return { ...state, session: Math.max(1, state.session) + 1 }
 }
 
 export function undoLastWinner(state: RaffleState): RaffleState {
@@ -100,11 +112,13 @@ export function withSampleList(state: RaffleState): RaffleState {
     usingSample: true,
     winners: [],
     dismissed: [],
-    participants: SAMPLE_NAMES.map((name) => ({
+    session: 1,
+    participants: SAMPLE_PEOPLE.map((person) => ({
       id: createId(),
-      name,
+      name: person.name,
       detail: "",
-      key: normalizeName(name),
+      studentId: person.studentId,
+      key: normalizeStudentId(person.studentId),
     })),
   }
 }
@@ -121,11 +135,20 @@ export function mergeParticipants(
   const keys = new Set(participants.map((person) => person.key))
   let added = 0
   let merged = 0
+  let skipped = 0
 
   for (const row of rows) {
     const name = displayName(row.name)
-    const key = normalizeName(name)
-    if (!key) continue
+    const studentId = displayStudentId(row.studentId)
+    const key = normalizeStudentId(studentId)
+    if (!name) {
+      skipped++
+      continue
+    }
+    if (!looksLikeStudentId(studentId)) {
+      skipped++
+      continue
+    }
     if (dismissed.has(key) || keys.has(key)) {
       merged++
       continue
@@ -135,6 +158,7 @@ export function mergeParticipants(
       id: createId(),
       name,
       detail: row.detail.trim(),
+      studentId,
       key,
     })
     added++
@@ -142,26 +166,29 @@ export function mergeParticipants(
 
   return {
     state: { ...base, participants },
-    result: { added, merged },
+    result: { added, merged, skipped },
   }
 }
 
 export function addParticipant(
   state: RaffleState,
   name: string,
+  studentId: string,
   detail = "",
 ): { state: RaffleState; error?: string } {
   const display = displayName(name)
-  const key = normalizeName(display)
-  if (!key) return { state, error: "İsim yaz." }
-  if (state.winners.some((winner) => winner.key === key)) {
-    return { state, error: "Bu isim zaten kazandı." }
+  const number = displayStudentId(studentId)
+  const key = normalizeStudentId(number)
+  if (!display) return { state, error: "İsim yaz." }
+  if (!looksLikeStudentId(number)) return { state, error: "Öğrenci numarası yaz." }
+  if (sessionWinners(state).some((winner) => winner.key === key)) {
+    return { state, error: "Bu numara bu oturumda çıktı." }
   }
   const base: RaffleState = state.usingSample
     ? { ...state, participants: [], winners: [], dismissed: [], usingSample: false }
     : state
   if (base.participants.some((person) => person.key === key)) {
-    return { state: base, error: "Bu isim zaten listede." }
+    return { state: base, error: "Bu numara zaten listede." }
   }
   return {
     state: {
@@ -169,7 +196,7 @@ export function addParticipant(
       dismissed: base.dismissed.filter((item) => item !== key),
       participants: [
         ...base.participants,
-        { id: createId(), name: display, detail: detail.trim(), key },
+        { id: createId(), name: display, detail: detail.trim(), studentId: number, key },
       ],
     },
   }
@@ -181,22 +208,22 @@ export function renameParticipant(
   name: string,
 ): { state: RaffleState; error?: string } {
   const display = displayName(name)
-  const key = normalizeName(display)
-  if (!key) return { state, error: "İsim boş olamaz." }
-  if (state.participants.some((person) => person.id !== id && person.key === key)) {
-    return { state, error: "Bu isim zaten listede." }
-  }
-  if (state.winners.some((winner) => winner.key === key)) {
-    return { state, error: "Bu isim zaten kazandı." }
-  }
+  if (!display) return { state, error: "İsim boş olamaz." }
   return {
     state: {
       ...state,
       participants: state.participants.map((person) =>
-        person.id === id ? { ...person, name: display, key } : person,
+        person.id === id ? { ...person, name: display } : person,
       ),
     },
   }
+}
+
+export function openSessionDraws(state: RaffleState, count = 10): RaffleState {
+  if (state.prizes.length > 0) return state
+  let next = state
+  for (let index = 1; index <= count; index++) next = addPrize(next, `${index}. çekiliş`)
+  return next
 }
 
 export function removeParticipant(state: RaffleState, id: string): RaffleState {
@@ -261,10 +288,12 @@ export function movePrize(state: RaffleState, id: string, direction: -1 | 1): Ra
 
 export function winnersCsv(winners: Winner[]): string {
   const lines = [
-    ["Ödül", "İsim", "Saat (İstanbul)"],
+    ["Oturum", "Ödül", "İsim", "Öğrenci no", "Saat (İstanbul)"],
     ...winners.map((winner) => [
+      String(winner.session),
       winner.prizeName,
       winner.name,
+      winner.studentId,
       formatIstanbul(winner.at, true) || winner.at,
     ]),
   ]

@@ -1,4 +1,5 @@
 import { displayName } from "./names"
+import { displayStudentId, looksLikeStudentId } from "./student"
 import type { PersonRow } from "./types"
 
 export function parseCsv(text: string): string[][] {
@@ -79,6 +80,7 @@ export function extractPeople(rows: string[][]): PersonRow[] {
   const nameIndex = hasHeader ? findNameColumn(header) : findLikelyNameColumn(body)
   const lastIndex = hasHeader ? header.findIndex((cell) => isLastName(cell)) : -1
   const emailIndex = hasHeader ? header.findIndex((cell) => isEmail(cell)) : -1
+  const studentIndex = hasHeader ? findStudentColumn(header) : findLikelyStudentColumn(body, nameIndex)
   const combineLast = lastIndex >= 0 && lastIndex !== nameIndex && !isFullName(header[nameIndex] ?? "")
 
   const people: PersonRow[] = []
@@ -87,8 +89,11 @@ export function extractPeople(rows: string[][]): PersonRow[] {
     const last = combineLast ? (row[lastIndex] ?? "") : ""
     const name = displayName(combineLast ? `${first} ${last}` : first)
     if (!name || !looksLikeName(name)) continue
+    const rawId = studentIndex >= 0 ? (row[studentIndex] ?? "") : ""
+    const studentId = displayStudentId(rawId)
+    if (!looksLikeStudentId(studentId)) continue
     const detail = emailIndex >= 0 ? (row[emailIndex] ?? "").trim() : ""
-    people.push({ name, detail })
+    people.push({ name, detail, studentId })
   }
   return people
 }
@@ -122,8 +127,38 @@ function findLikelyNameColumn(rows: string[][]): number {
 
 function rowLooksLikeHeader(row: string[]): boolean {
   return row.some((cell) =>
-    /zaman|timestamp|e-?posta|e-?mail|email|soyad|ad[ıi]|isim|^name$|telefon|phone/i.test(cell),
+    /zaman|timestamp|e-?posta|e-?mail|email|soyad|ad[ıi]|isim|^name$|telefon|phone|öğrenci|ogrenci|student/i.test(
+      cell,
+    ),
   )
+}
+
+function findStudentColumn(header: string[]): number {
+  const labeled = header.findIndex((cell) => isStudentHeader(cell))
+  if (labeled >= 0) return labeled
+  return -1
+}
+
+function findLikelyStudentColumn(rows: string[][], nameIndex: number): number {
+  const width = rows.reduce((max, row) => Math.max(max, row.length), 0)
+  let best = -1
+  let bestScore = 0
+  for (let column = 0; column < width; column++) {
+    if (column === nameIndex) continue
+    let score = 0
+    for (const row of rows) {
+      if (looksLikeStudentId(row[column] ?? "")) score++
+    }
+    if (score > bestScore) {
+      best = column
+      bestScore = score
+    }
+  }
+  return bestScore > 0 ? best : -1
+}
+
+function isStudentHeader(value: string): boolean {
+  return /öğrenci|ogrenci|okul\s*(no|numara)|student\s*(id|no|number)/i.test(value.trim())
 }
 
 function isFullName(value: string): boolean {
