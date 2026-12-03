@@ -11,6 +11,7 @@ export function emptyState(): RaffleState {
     sheetUrl: "",
     autoSync: true,
     sound: true,
+    repeatWinners: false,
     session: 1,
     rosters: emptyRosters(),
     prizes: [],
@@ -58,7 +59,7 @@ export function sessionWinners(state: RaffleState): Winner[] {
 }
 
 export function eligible(state: RaffleState): Participant[] {
-  const won = new Set(state.winners.map((winner) => winner.key))
+  const won = state.repeatWinners ? new Set<string>() : new Set(state.winners.map((winner) => winner.key))
   const seen = new Set<string>()
   const pool: Participant[] = []
   for (const person of state.participants) {
@@ -116,7 +117,7 @@ export function confirmWinner(
   prize: Prize,
   at = new Date().toISOString(),
 ): RaffleState {
-  if (state.winners.some((winner) => winner.key === participant.key)) return state
+  if (!state.repeatWinners && state.winners.some((winner) => winner.key === participant.key)) return state
   const winner: Winner = {
     id: createId(),
     participantId: participant.id,
@@ -245,7 +246,7 @@ export function addParticipant(
   const key = normalizeStudentId(number)
   if (!display) return { state, error: "İsim yaz." }
   if (!looksLikeStudentId(number)) return { state, error: "Öğrenci numarası yaz." }
-  if (state.winners.some((winner) => winner.key === key)) {
+  if (!state.repeatWinners && state.winners.some((winner) => winner.key === key)) {
     return { state, error: "Bu numara zaten çıktı." }
   }
   const base: RaffleState = state.usingSample

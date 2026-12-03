@@ -1,6 +1,6 @@
 # Kura
 
-TRETEK çekiliş sahnesi. Altı oturum, her oturumda on çekiliş. Her oturum kendi CSV listesini taşır. Bilet **öğrenci numarasına** göredir. Bir kez çıkan numara hiçbir oturumda bir daha çekilmez; ismi çarkta durur. Salondakiler kuralı görmez.
+TRETEK çekiliş sahnesi. Altı oturum, her oturumda on çekiliş. Her oturum kendi CSV listesini taşır. Bilet **öğrenci numarasına** göredir. Varsayılan olarak bir kez çıkan numara bir daha çekilmez; ismi çarkta durur. **Kazananlar tekrar çıksın** açıksa çıkan numara sonraki çekilişlerde de seçilebilir.
 
 ## Yarın
 
@@ -12,7 +12,7 @@ TRETEK çekiliş sahnesi. Altı oturum, her oturumda on çekiliş. Her oturum ke
 3. Birden fazla dosyayı birlikte seçebilir veya sayfaya bırakabilirsin. Yanlış slota düşerse oturum kutusuna tıklayıp o oturumdayken yeniden yükle.
 4. Her oturumda on çekiliş vardır. İstersen adlarını değiştir.
 5. Projeksiyonda **Sahne**. Boşluk tuşu çeker. Kişi salondaysa **Kazanan burada**. Değilse **Salonda değil**.
-6. Oturum bitince **Sonraki oturum** veya kutulardan birine tıkla. Yeni listenin CSV’si o slota gider. Önceki kazananlar yeni çarkta görünür, sistem onları seçmez.
+6. Oturum bitince **Sonraki oturum** veya kutulardan birine tıkla. Yeni listenin CSV’si o slota gider. **Kazananlar tekrar çıksın** kapalıysa önceki kazananlar çarkta görünür, sistem onları seçmez.
 7. Gün bitince **Kazananları indir**. CSV’de oturum ve öğrenci numarası da vardır.
 
 Aynı numarayı iki kez yazan kişi tek bilettir. İki kişi aynı adı paylaşıyorsa numaraları ayırır.

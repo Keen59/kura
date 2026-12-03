@@ -440,9 +440,23 @@ export function RaffleApp() {
               <CardContent className="space-y-3">
                 <p className="text-sm leading-5 text-muted-foreground">
                   Altı CSV, altı oturum. Dosya adındaki numara slota gider: TRETEK 1. OTURUM
-                  KATILIM.csv, TRETEK 2. OTURUM DANONE.csv. Bir kez çıkan numara bir daha çekilmez;
-                  ismi çarkta durur. Sahnede bu kural görünmez.
+                  KATILIM.csv, TRETEK 2. OTURUM DANONE.csv. İsim çarkta durur.
                 </p>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+                  <div className="min-w-0">
+                    <Label htmlFor="repeat-winners">Kazananlar tekrar çıksın</Label>
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      Açıkken çıkan numara sonraki çekilişlerde de seçilebilir.
+                    </p>
+                  </div>
+                  <Switch
+                    id="repeat-winners"
+                    checked={state.repeatWinners}
+                    onCheckedChange={(checked) =>
+                      commit({ ...stateRef.current, repeatWinners: checked })
+                    }
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   {paddedRosters(state.rosters).map((roster) => {
                     const active = roster.index === state.session
@@ -620,7 +634,10 @@ export function RaffleApp() {
                 />
                 {state.participants.length > 0 ? (
                   <p className="text-xs leading-5 text-muted-foreground">
-                    {pool.length} kişi çekilebilir. Çıkanlar listede kalır, sistem seçmez.
+                    {pool.length} kişi çekilebilir.
+                    {state.repeatWinners
+                      ? " Kazananlar tekrar çekilebilir."
+                      : " Çıkanlar listede kalır, sistem seçmez."}
                   </p>
                 ) : null}
                 {state.participants.length === 0 ? (
@@ -655,12 +672,11 @@ export function RaffleApp() {
                               type="button"
                               className="min-w-0 flex-1 text-left"
                               onClick={() => {
-                                if (won) return
                                 setEditingId(person.id)
                                 setEditingName(person.name)
                               }}
                             >
-                              <span translate="no" className={`block truncate ${won ? "text-muted-foreground line-through" : ""}`}>
+                              <span translate="no" className="block truncate">
                                 {person.name}
                               </span>
                               {person.studentId || person.detail ? (
@@ -955,8 +971,10 @@ export function RaffleApp() {
           <DialogHeader>
             <DialogTitle>Oturum {Math.min(state.session + 1, SESSION_COUNT)} açılsın mı?</DialogTitle>
             <DialogDescription>
-              Bu oturumun listesi durur. Yeni oturum kendi CSV’sini bekler. Daha önce çıkan numaralar
-              yeni listede görünür ama çekilmez.
+              Bu oturumun listesi durur. Yeni oturum kendi CSV’sini bekler.
+              {state.repeatWinners
+                ? " Kazananlar tekrar çıksın açıksa önceki kazananlar da çekilebilir."
+                : " Daha önce çıkan numaralar yeni listede görünür ama çekilmez."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

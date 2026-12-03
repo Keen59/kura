@@ -65,6 +65,7 @@ export function parseSnapshot(raw: string): RaffleState {
       sheetUrl: typeof record.sheetUrl === "string" ? record.sheetUrl : "",
       autoSync: record.autoSync !== false,
       sound: record.sound !== false,
+      repeatWinners: record.repeatWinners === true,
       session,
       prizes: Array.isArray(record.prizes) ? record.prizes.filter(isPrize).map(cleanPrize) : [],
       participants,

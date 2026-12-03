@@ -185,6 +185,21 @@ test("the reel always lands on the selected person", () => {
   }
 })
 
+test("repeat winners stay in the pool and can be confirmed again", () => {
+  let state = mergeParticipants(emptyState(), rows).state
+  const prize: Prize = { id: "p1", name: "Ödül", slots: 1 }
+  const extra: Prize = { id: "p2", name: "İkinci", slots: 1 }
+  state = { ...state, prizes: [prize, extra], repeatWinners: true }
+  const winner = state.participants[0]
+  assert.ok(winner)
+  state = confirmWinner(state, winner, prize)
+  assert.equal(eligible(state).length, 3)
+  assert.equal(eligible(state).some((person) => person.key === winner.key), true)
+  state = confirmWinner(state, winner, extra)
+  assert.equal(state.winners.length, 2)
+  assert.equal(state.winners.every((item) => item.key === winner.key), true)
+})
+
 test("manual add rejects a number who already won", () => {
   let state = mergeParticipants(emptyState(), [
     { name: "Nazlı Korkmaz", detail: "", studentId: "2020123555" },

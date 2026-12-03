@@ -36,6 +36,7 @@ export type RaffleState = {
   sheetUrl: string
   autoSync: boolean
   sound: boolean
+  repeatWinners: boolean
   session: number
   rosters: SessionRoster[]
   prizes: Prize[]

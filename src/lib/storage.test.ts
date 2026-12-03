@@ -14,4 +14,5 @@ test("legacy snapshots without rosters land in the current session", () => {
   assert.equal(state.rosters.length, 6)
   assert.equal(state.rosters[0]?.participants.length, 1)
   assert.equal(state.participants[0]?.name, "Ayşe Yılmaz")
+  assert.equal(state.repeatWinners, false)
 })
