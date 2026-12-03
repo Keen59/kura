@@ -1,0 +1,18 @@
+export const SAMPLE_NAMES = [
+  "Deniz Aksoy",
+  "Ece Koç",
+  "Emre Şahin",
+  "Fatma Aydın",
+  "Hakan Demir",
+  "İrem Çetin",
+  "Kerem Yıldız",
+  "Leyla Arslan",
+  "Mert Öztürk",
+  "Nazlı Korkmaz",
+  "Okan Bulut",
+  "Pınar Erdem",
+  "Selin Acar",
+  "Tarık Uçar",
+  "Yaren Koçak",
+  "Zeynep Polat",
+] as const

@@ -1,0 +1,193 @@
+"use client"
+
+import QRCode from "react-qr-code"
+import { cn } from "cn"
+import { Button } from "@/components/ui/button"
+import { Confetti } from "@/components/confetti"
+import { isHttpsUrl } from "@/lib/sheet-url"
+import type { Participant, Winner } from "@/lib/types"
+
+export type StagePhase =
+  | { kind: "idle" }
+  | { kind: "spinning"; name: string; fast: boolean; prizeName: string; prizeId: string }
+  | { kind: "revealed"; winner: Participant; prizeName: string; prizeId: string }
+
+export function StageView({
+  title,
+  phase,
+  prizeName,
+  remaining,
+  total,
+  winners,
+  formUrl,
+  usingSample,
+  skipped,
+  canDraw,
+  onDraw,
+  onConfirm,
+  onAbsent,
+  onUndo,
+  onClearSkipped,
+  onShowSetup,
+  className,
+}: {
+  className?: string
+  title: string
+  phase: StagePhase
+  prizeName: string
+  remaining: number
+  total: number
+  winners: Winner[]
+  formUrl: string
+  usingSample: boolean
+  skipped: number
+  canDraw: boolean
+  onDraw: () => void
+  onConfirm: () => void
+  onAbsent: () => void
+  onUndo: () => void
+  onClearSkipped: () => void
+  onShowSetup?: () => void
+}) {
+  const spinning = phase.kind === "spinning"
+  const revealed = phase.kind === "revealed"
+  const shown = spinning ? phase.name : revealed ? phase.winner.name : "Hazır"
+  const currentPrize = (spinning || revealed ? phase.prizeName : prizeName) || "Ödül"
+  const showQr = phase.kind === "idle" && isHttpsUrl(formUrl) && total === 0
+
+  return (
+    <section
+      className={cn(
+        "stage-bg relative flex h-full min-h-[calc(100dvh-8.5rem)] flex-col overflow-hidden lg:min-h-0",
+        className,
+      )}
+    >
+      <div className="stage-grain pointer-events-none absolute inset-0 opacity-40" />
+      <Confetti token={revealed ? phase.winner.id : ""} />
+      <div className="relative flex items-start justify-between gap-4 px-5 pt-5 sm:px-8">
+        <div>
+          <p className="text-[11px] font-medium tracking-[0.28em] text-primary/80 uppercase">Kura</p>
+          <p className="font-display mt-1 max-w-xl text-lg text-balance text-foreground/90 sm:text-2xl">{title}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {usingSample ? (
+            <p className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] font-medium tracking-wide text-primary uppercase">
+              Prova listesi
+            </p>
+          ) : null}
+          {onShowSetup ? (
+            <Button type="button" variant="secondary" onClick={onShowSetup}>
+              Kurulum
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="relative flex flex-1 flex-col items-center justify-center px-5 py-8 text-center sm:px-10">
+        <p className="text-xs font-medium tracking-[0.32em] text-primary uppercase">{currentPrize}</p>
+        <p
+          key={spinning ? `${phase.name}-${phase.fast}` : shown}
+          translate="no"
+          className={`font-display mt-4 max-w-5xl text-balance text-[clamp(2.7rem,8vw,6.4rem)] leading-[0.92] font-semibold tracking-tight ${
+            spinning && phase.fast ? "text-foreground/80 blur-[1.5px]" : "kura-arrive text-foreground"
+          }`}
+        >
+          {shown}
+        </p>
+        <p className="sr-only" aria-live="assertive">
+          {revealed ? `${phase.winner.name}, ${phase.prizeName}` : ""}
+        </p>
+        <p className="mt-5 text-sm text-foreground/70">
+          {total === 0
+            ? "İsimler gelince çekiliş burada döner."
+            : remaining === 0
+              ? "Havuz bitti. Kazanan herkes bir kez çıktı."
+              : `${remaining} kişi kaldı · ${total} kayıt`}
+        </p>
+
+        <div className="mt-8 flex w-full max-w-xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          {revealed ? (
+            <>
+              <Button
+                type="button"
+                className="h-14 rounded-full px-8 text-base font-semibold"
+                onClick={onConfirm}
+              >
+                Kazanan burada
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-14 rounded-full bg-background/30 px-8 text-base"
+                onClick={onAbsent}
+              >
+                Salonda değil
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              className="h-16 rounded-full px-12 text-lg font-semibold tracking-wide shadow-[0_16px_50px_-18px] shadow-primary/70"
+              disabled={!canDraw || spinning}
+              onClick={onDraw}
+            >
+              {spinning ? "Çekiliyor" : "Çek"}
+            </Button>
+          )}
+        </div>
+        <p className="mt-4 max-w-md text-xs leading-5 text-foreground/55">
+          {revealed
+            ? "Onaylanan isim bir daha çıkmaz. Salonda olmayan kişi bu ödülü kaçırır, sonraki ödüllerde havuzda kalır."
+            : "Kalan herkesin şansı eşit. Boşluk tuşu da çeker."}
+        </p>
+        {skipped > 0 ? (
+          <button
+            type="button"
+            className="mt-3 text-xs text-primary underline-offset-4 hover:underline"
+            onClick={onClearSkipped}
+          >
+            Salonda olmayan {skipped} kişiyi bu ödül için geri al
+          </button>
+        ) : null}
+        {showQr ? (
+          <div className="mt-8 rounded-3xl bg-[#f6edd9] p-4 text-[#1c140c] shadow-2xl">
+            <QRCode value={formUrl.trim()} size={148} bgColor="#f6edd9" fgColor="#1c140c" />
+            <p className="mt-2 text-center text-[11px] font-semibold tracking-[0.16em] uppercase">Kayıt için okut</p>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="relative border-t border-primary/15 px-5 py-4 sm:px-8">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[11px] tracking-[0.22em] text-foreground/50 uppercase">Kazananlar</p>
+          {winners.length > 0 && phase.kind === "idle" ? (
+            <button
+              type="button"
+              className="text-xs text-foreground/60 underline-offset-4 hover:text-foreground hover:underline"
+              onClick={onUndo}
+            >
+              Son kazanı geri al
+            </button>
+          ) : null}
+        </div>
+        {winners.length === 0 ? (
+          <p className="mt-2 text-sm text-foreground/45">Henüz yok.</p>
+        ) : (
+          <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            {[...winners].reverse().map((winner) => (
+              <li
+                key={winner.id}
+                className="min-w-40 shrink-0 rounded-2xl border border-primary/20 bg-background/30 px-3 py-2"
+              >
+                <p className="text-[10px] tracking-[0.16em] text-primary uppercase">{winner.prizeName}</p>
+                <p translate="no" className="font-display mt-1 truncate text-lg">
+                  {winner.name}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
