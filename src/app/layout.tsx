@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Fraunces, Geist, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 
@@ -13,7 +13,7 @@ const mono = Geist_Mono({
   subsets: ["latin"],
 })
 
-const display = Fraunces({
+const display = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin", "latin-ext"],
   weight: ["500", "600", "700"],
@@ -21,7 +21,7 @@ const display = Fraunces({
 
 export const metadata: Metadata = {
   title: "Kura",
-  description: "Etkinlik çekilişi. İsimler bir kez kazanır, sonra havuzdan düşer.",
+  description: "Yazılımcı gecesi çekilişi. İsimler bir kez kazanır, sonra havuzdan düşer.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

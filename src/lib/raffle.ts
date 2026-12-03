@@ -4,7 +4,7 @@ import type { ImportResult, Participant, PersonRow, Prize, RaffleState, Winner }
 
 export function emptyState(): RaffleState {
   return {
-    title: "Etkinlik çekilişi",
+    title: "Yazılımcı gecesi",
     formUrl: "",
     sheetUrl: "",
     autoSync: true,

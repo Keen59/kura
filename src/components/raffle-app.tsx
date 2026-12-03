@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { StageView, type StagePhase } from "@/components/stage-view"
+import { Starfield } from "@/components/starfield"
 import { extractPeople, parseCsv } from "@/lib/csv"
 import { parseSheetTarget } from "@/lib/sheet-url"
 import { displayName, formatIstanbul } from "@/lib/names"
@@ -343,7 +344,7 @@ export function RaffleApp() {
 
   return (
     <div
-      className="min-h-dvh lg:h-dvh lg:overflow-hidden"
+      className="stage-bg relative min-h-dvh lg:h-dvh lg:overflow-hidden"
       onDragEnter={(event) => {
         if (![...event.dataTransfer.items].some((item) => item.kind === "file")) return
         event.preventDefault()
@@ -368,10 +369,11 @@ export function RaffleApp() {
         if (file) void onFile(file)
       }}
     >
+      <Starfield />
       {!presentation ? (
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
+        <header className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
           <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-            <p className="text-[11px] font-medium tracking-[0.28em] text-primary uppercase">Kura</p>
+            <p className="text-[11px] font-medium tracking-[0.32em] text-primary uppercase">Gece kura</p>
             <input
               aria-label="Etkinlik adı"
               value={state.title}
@@ -380,7 +382,7 @@ export function RaffleApp() {
                 commit({ ...stateRef.current, title })
               }}
               className="font-display w-full bg-transparent text-2xl outline-none placeholder:text-foreground/30"
-              placeholder="Etkinlik adı"
+              placeholder="Yazılımcı gecesi"
             />
           </div>
           <Badge variant="secondary">{pool.length} kaldı</Badge>
@@ -403,8 +405,8 @@ export function RaffleApp() {
       <div
         className={
           presentation
-            ? "h-dvh"
-            : "grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-0 lg:grid-cols-[minmax(20rem,25rem)_minmax(0,1fr)]"
+            ? "relative z-10 h-dvh"
+            : "relative z-10 grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-0 lg:grid-cols-[minmax(20rem,25rem)_minmax(0,1fr)]"
         }
       >
         {presentation ? null : (
@@ -415,8 +417,8 @@ export function RaffleApp() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Form yanıtlarından CSV indir ya da bağlı E-Tablonun bağlantısını yapıştır. Aynı isim tek
-                  bilet sayılır. Kazanan bir daha çıkmaz.
+                  Birçok şirketten yazılımcılar aynı havuzda. Form yanıtlarından CSV indir ya da bağlı
+                  E-Tablonun bağlantısını yapıştır. Aynı isim tek bilet sayılır. Kazanan bir daha çıkmaz.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" onClick={() => fileRef.current?.click()}>
@@ -728,7 +730,7 @@ export function RaffleApp() {
         <div className={presentation ? "h-dvh" : "order-1 min-h-0 lg:order-2 lg:h-full"}>
           <StageView
             className={presentation ? "h-dvh min-h-0" : "h-full"}
-            title={state.title.trim() || "Etkinlik çekilişi"}
+            title={state.title.trim() || "Yazılımcı gecesi"}
             phase={phase}
             prizeName={prizeName}
             names={pool.map((person) => person.name)}

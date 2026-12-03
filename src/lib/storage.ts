@@ -38,7 +38,12 @@ export function parseSnapshot(raw: string): RaffleState {
     const record = data as Partial<RaffleState>
     return {
       ...emptyState(),
-      title: typeof record.title === "string" ? record.title : emptyState().title,
+      title:
+        typeof record.title === "string" &&
+        record.title.trim() &&
+        record.title !== "Etkinlik çekilişi"
+          ? record.title
+          : emptyState().title,
       formUrl: typeof record.formUrl === "string" ? record.formUrl : "",
       sheetUrl: typeof record.sheetUrl === "string" ? record.sheetUrl : "",
       autoSync: record.autoSync !== false,

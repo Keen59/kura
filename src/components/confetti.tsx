@@ -2,7 +2,24 @@
 
 import { useEffect, useRef } from "react"
 
-const COLORS = ["#1B365D", "#005A9C", "#60C1E5", "#A0E0EF"]
+const COLORS = ["#E8C36A", "#A78BFA", "#22D3EE", "#F472B6", "#F8F4FF", "#FB7185"]
+
+function starPath(
+  ctx: CanvasRenderingContext2D,
+  r: number,
+  stretch: number,
+) {
+  ctx.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const radius = i % 2 === 0 ? r : r * 0.38
+    const x = Math.cos(angle) * radius * stretch
+    const y = Math.sin(angle) * radius
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+}
 
 export function Confetti({ token }: { token: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -45,8 +62,9 @@ export function Confetti({ token }: { token: string }) {
         ctx.save()
         ctx.translate(piece.x * canvas.width, piece.y * canvas.height)
         ctx.rotate(piece.rot)
-        ctx.fillStyle = piece.color
-        ctx.fillRect(-piece.r * piece.stretch, -piece.r * 0.35, piece.r * piece.stretch * 2, piece.r * 0.7)
+        ctx.fillStyle = piece.color ?? COLORS[0]
+        starPath(ctx, piece.r, piece.stretch)
+        ctx.fill()
         ctx.restore()
       }
       frame += 1

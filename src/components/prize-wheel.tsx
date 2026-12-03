@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import {
   SLICE_FILL,
   SLICE_INK,
+  SLICE_WIN,
   easeOutCubic,
   forwardTarget,
   landingRemainder,
@@ -89,6 +90,8 @@ export function PrizeWheel({
 
   return (
     <div className="kura-wheel relative mx-auto aspect-square w-[min(86vw,19rem)] sm:w-[min(40vh,24rem)]">
+      <div className="kura-wheel-glow pointer-events-none absolute inset-[-14%] rounded-full" />
+      <div className="kura-wheel-orbit pointer-events-none absolute inset-[-7%] rounded-full" />
       <div className="kura-wheel-frame absolute inset-0 rounded-full" />
       <div className="pointer-events-none absolute inset-[4.6%] overflow-hidden rounded-full">
         <svg
@@ -113,13 +116,18 @@ export function PrizeWheel({
             const label = sliceCaption(name, slices.length)
             return (
               <g key={`${name}-${index}`}>
-                <path d={slicePath(CX, CY, INNER, OUTER, start, end)} fill={fill} />
+                <path
+                  d={slicePath(CX, CY, INNER, OUTER, start, end)}
+                  fill={fill}
+                  stroke="rgba(248,244,255,0.28)"
+                  strokeWidth={slices.length > 24 ? 0.25 : 0.45}
+                />
                 <path d={slicePath(CX, CY, INNER, OUTER, start, end)} fill="url(#kura-slice-shine)" />
                 {won ? (
                   <path
                     d={slicePath(CX, CY, INNER, OUTER, start, end)}
                     fill="none"
-                    stroke="#A0E0EF"
+                    stroke={SLICE_WIN}
                     strokeWidth={slices.length > 24 ? 0.7 : 1.6}
                   />
                 ) : null}
@@ -161,7 +169,7 @@ export function PrizeWheel({
       })}
       <div className="kura-wheel-pointer" aria-hidden />
       <div className="kura-wheel-hub">
-        <span className="font-display text-[11px] font-semibold tracking-[0.22em] text-[#1B365D] uppercase sm:text-xs">
+        <span className="font-display text-[11px] font-semibold tracking-[0.22em] text-[#140c22] uppercase sm:text-xs">
           {spinning ? "Kura" : winnerName ? "Kazandı" : "Kura"}
         </span>
       </div>

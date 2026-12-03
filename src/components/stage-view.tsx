@@ -6,6 +6,7 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/confetti"
 import { PrizeWheel } from "@/components/prize-wheel"
+import { Starfield } from "@/components/starfield"
 import { isHttpsUrl } from "@/lib/sheet-url"
 import { buildSlices } from "@/lib/wheel"
 import type { Participant, Winner } from "@/lib/types"
@@ -77,11 +78,12 @@ export function StageView({
         className,
       )}
     >
-      <div className="stage-grain pointer-events-none absolute inset-0 opacity-40" />
+      <Starfield />
+      <div className="stage-grain pointer-events-none absolute inset-0 opacity-30" />
       <Confetti token={revealed ? phase.winner.id : ""} />
       <div className="relative flex items-start justify-between gap-4 px-5 pt-4 sm:px-8">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.28em] text-primary/80 uppercase">Kura</p>
+          <p className="text-[11px] font-medium tracking-[0.32em] text-primary/85 uppercase">Gece kura</p>
           <p className="font-display mt-1 max-w-xl text-lg text-balance text-foreground/90 sm:text-2xl">{title}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -113,7 +115,7 @@ export function StageView({
         {revealed ? (
           <p
             translate="no"
-            className="font-display kura-arrive mt-2 max-w-4xl text-balance text-[clamp(1.5rem,4vw,2.4rem)] leading-[0.95] font-semibold"
+            className="font-display kura-arrive mt-4 max-w-4xl text-balance text-[clamp(1.5rem,4vw,2.4rem)] leading-[0.95] font-semibold"
           >
             {phase.winner.name}
           </p>
@@ -125,7 +127,7 @@ export function StageView({
         </p>
         <p className="mt-2 text-sm text-foreground/70">
           {total === 0
-            ? "İsimler gelince çark burada döner."
+            ? "Katılımcılar gelince çark burada döner."
             : remaining === 0
               ? "Havuz bitti. Kazanan herkes bir kez çıktı."
               : spinning
@@ -178,8 +180,8 @@ export function StageView({
           </button>
         ) : null}
         {showQr ? (
-          <div className="mt-5 rounded-3xl bg-[#A0E0EF] p-3 text-[#1B365D] shadow-2xl">
-            <QRCode value={formUrl.trim()} size={120} bgColor="#A0E0EF" fgColor="#1B365D" />
+          <div className="mt-5 rounded-3xl bg-[#f8f4ff] p-3 text-[#140c22] shadow-[0_18px_50px_-18px] shadow-primary/50">
+            <QRCode value={formUrl.trim()} size={120} bgColor="#f8f4ff" fgColor="#140c22" />
             <p className="mt-2 text-center text-[11px] font-semibold tracking-[0.16em] uppercase">Kayıt için okut</p>
           </div>
         ) : null}
