@@ -118,7 +118,7 @@ export function PrizeWheel({
                   <path
                     d={slicePath(CX, CY, INNER, OUTER, start, end)}
                     fill="none"
-                    stroke="#f6edd9"
+                    stroke="#A0E0EF"
                     strokeWidth="1.6"
                   />
                 ) : null}
@@ -158,7 +158,7 @@ export function PrizeWheel({
       })}
       <div className="kura-wheel-pointer" aria-hidden />
       <div className="kura-wheel-hub">
-        <span className="font-display text-[11px] font-semibold tracking-[0.22em] text-[#1c140c] uppercase sm:text-xs">
+        <span className="font-display text-[11px] font-semibold tracking-[0.22em] text-[#1B365D] uppercase sm:text-xs">
           {spinning ? "Kura" : winnerName ? "Kazandı" : "Kura"}
         </span>
       </div>

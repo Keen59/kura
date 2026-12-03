@@ -178,8 +178,8 @@ export function StageView({
           </button>
         ) : null}
         {showQr ? (
-          <div className="mt-5 rounded-3xl bg-[#f6edd9] p-3 text-[#1c140c] shadow-2xl">
-            <QRCode value={formUrl.trim()} size={120} bgColor="#f6edd9" fgColor="#1c140c" />
+          <div className="mt-5 rounded-3xl bg-[#A0E0EF] p-3 text-[#1B365D] shadow-2xl">
+            <QRCode value={formUrl.trim()} size={120} bgColor="#A0E0EF" fgColor="#1B365D" />
             <p className="mt-2 text-center text-[11px] font-semibold tracking-[0.16em] uppercase">Kayıt için okut</p>
           </div>
         ) : null}

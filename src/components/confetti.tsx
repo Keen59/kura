@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 
-const COLORS = ["#e6c27a", "#f6edd9", "#d4654a", "#fff7e8", "#b8883d"]
+const COLORS = ["#1B365D", "#005A9C", "#60C1E5", "#A0E0EF"]
 
 export function Confetti({ token }: { token: string }) {
   const ref = useRef<HTMLCanvasElement>(null)

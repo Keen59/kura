@@ -1,7 +1,7 @@
 export const MAX_SLICES = 12
 
-export const SLICE_FILL = ["#2a1c12", "#c9a227", "#17110c", "#f0d9a0", "#6e2e22", "#e6c27a"] as const
-export const SLICE_INK = ["#f6edd9", "#1c140c", "#f6edd9", "#1c140c", "#f6edd9", "#1c140c"] as const
+export const SLICE_FILL = ["#1B365D", "#005A9C", "#60C1E5", "#A0E0EF"] as const
+export const SLICE_INK = ["#A0E0EF", "#A0E0EF", "#1B365D", "#1B365D"] as const
 
 export function shuffle<T>(items: T[]): T[] {
   const next = [...items]
