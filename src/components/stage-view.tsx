@@ -1,21 +1,25 @@
 "use client"
 
+import { useMemo } from "react"
 import QRCode from "react-qr-code"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Confetti } from "@/components/confetti"
+import { PrizeWheel } from "@/components/prize-wheel"
 import { isHttpsUrl } from "@/lib/sheet-url"
+import { buildSlices } from "@/lib/wheel"
 import type { Participant, Winner } from "@/lib/types"
 
 export type StagePhase =
   | { kind: "idle" }
-  | { kind: "spinning"; name: string; fast: boolean; prizeName: string; prizeId: string }
-  | { kind: "revealed"; winner: Participant; prizeName: string; prizeId: string }
+  | { kind: "spinning"; winner: Participant; prizeName: string; prizeId: string; slices: string[] }
+  | { kind: "revealed"; winner: Participant; prizeName: string; prizeId: string; slices: string[] }
 
 export function StageView({
   title,
   phase,
   prizeName,
+  names,
   remaining,
   total,
   winners,
@@ -23,18 +27,21 @@ export function StageView({
   usingSample,
   skipped,
   canDraw,
+  sound,
   onDraw,
   onConfirm,
   onAbsent,
   onUndo,
   onClearSkipped,
   onShowSetup,
+  onSpinEnd,
   className,
 }: {
   className?: string
   title: string
   phase: StagePhase
   prizeName: string
+  names: string[]
   remaining: number
   total: number
   winners: Winner[]
@@ -42,18 +49,26 @@ export function StageView({
   usingSample: boolean
   skipped: number
   canDraw: boolean
+  sound: boolean
   onDraw: () => void
   onConfirm: () => void
   onAbsent: () => void
   onUndo: () => void
   onClearSkipped: () => void
   onShowSetup?: () => void
+  onSpinEnd: () => void
 }) {
   const spinning = phase.kind === "spinning"
   const revealed = phase.kind === "revealed"
-  const shown = spinning ? phase.name : revealed ? phase.winner.name : "Hazır"
   const currentPrize = (spinning || revealed ? phase.prizeName : prizeName) || "Ödül"
   const showQr = phase.kind === "idle" && isHttpsUrl(formUrl) && total === 0
+  const winnerName = spinning || revealed ? phase.winner.name : null
+  const nameKey = names.join("\u0001")
+  const idleSlices = useMemo(
+    () => buildSlices(nameKey ? nameKey.split("\u0001") : []),
+    [nameKey],
+  )
+  const slices = spinning || revealed ? phase.slices : idleSlices
 
   return (
     <section
@@ -64,7 +79,7 @@ export function StageView({
     >
       <div className="stage-grain pointer-events-none absolute inset-0 opacity-40" />
       <Confetti token={revealed ? phase.winner.id : ""} />
-      <div className="relative flex items-start justify-between gap-4 px-5 pt-5 sm:px-8">
+      <div className="relative flex items-start justify-between gap-4 px-5 pt-4 sm:px-8">
         <div>
           <p className="text-[11px] font-medium tracking-[0.28em] text-primary/80 uppercase">Kura</p>
           <p className="font-display mt-1 max-w-xl text-lg text-balance text-foreground/90 sm:text-2xl">{title}</p>
@@ -83,29 +98,42 @@ export function StageView({
         </div>
       </div>
 
-      <div className="relative flex flex-1 flex-col items-center justify-center px-5 py-8 text-center sm:px-10">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-2 text-center sm:px-10">
         <p className="text-xs font-medium tracking-[0.32em] text-primary uppercase">{currentPrize}</p>
-        <p
-          key={spinning ? `${phase.name}-${phase.fast}` : shown}
-          translate="no"
-          className={`font-display mt-4 max-w-5xl text-balance text-[clamp(2.7rem,8vw,6.4rem)] leading-[0.92] font-semibold tracking-tight ${
-            spinning && phase.fast ? "text-foreground/80 blur-[1.5px]" : "kura-arrive text-foreground"
-          }`}
-        >
-          {shown}
-        </p>
+        <div className="mt-3 w-full">
+          <PrizeWheel
+            slices={slices}
+            winnerName={winnerName}
+            spinning={spinning}
+            spinKey={spinning ? `${phase.winner.id}-${phase.prizeId}` : ""}
+            sound={sound}
+            onLanded={onSpinEnd}
+          />
+        </div>
+        {revealed ? (
+          <p
+            translate="no"
+            className="font-display kura-arrive mt-2 max-w-4xl text-balance text-[clamp(1.5rem,4vw,2.4rem)] leading-[0.95] font-semibold"
+          >
+            {phase.winner.name}
+          </p>
+        ) : (
+          <p className="mt-4 h-[1.2em]" />
+        )}
         <p className="sr-only" aria-live="assertive">
           {revealed ? `${phase.winner.name}, ${phase.prizeName}` : ""}
         </p>
-        <p className="mt-5 text-sm text-foreground/70">
+        <p className="mt-2 text-sm text-foreground/70">
           {total === 0
-            ? "İsimler gelince çekiliş burada döner."
+            ? "İsimler gelince çark burada döner."
             : remaining === 0
               ? "Havuz bitti. Kazanan herkes bir kez çıktı."
-              : `${remaining} kişi kaldı · ${total} kayıt`}
+              : spinning
+                ? "Çark dönüyor"
+                : `${remaining} kişi kaldı · ${total} kayıt`}
         </p>
 
-        <div className="mt-8 flex w-full max-w-xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        <div className="mt-5 flex w-full max-w-xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           {revealed ? (
             <>
               <Button
@@ -127,18 +155,18 @@ export function StageView({
           ) : (
             <Button
               type="button"
-              className="h-16 rounded-full px-12 text-lg font-semibold tracking-wide shadow-[0_16px_50px_-18px] shadow-primary/70"
+              className="h-14 rounded-full px-12 text-lg font-semibold tracking-wide shadow-[0_16px_50px_-18px] shadow-primary/70"
               disabled={!canDraw || spinning}
               onClick={onDraw}
             >
-              {spinning ? "Çekiliyor" : "Çek"}
+              {spinning ? "Çark dönüyor" : "Çarkı çevir"}
             </Button>
           )}
         </div>
-        <p className="mt-4 max-w-md text-xs leading-5 text-foreground/55">
+        <p className="mt-3 max-w-md text-xs leading-5 text-foreground/55">
           {revealed
             ? "Onaylanan isim bir daha çıkmaz. Salonda olmayan kişi bu ödülü kaçırır, sonraki ödüllerde havuzda kalır."
-            : "Kalan herkesin şansı eşit. Boşluk tuşu da çeker."}
+            : "Kalan herkesin şansı eşit. Boşluk tuşu da çevirir."}
         </p>
         {skipped > 0 ? (
           <button
@@ -150,14 +178,14 @@ export function StageView({
           </button>
         ) : null}
         {showQr ? (
-          <div className="mt-8 rounded-3xl bg-[#f6edd9] p-4 text-[#1c140c] shadow-2xl">
-            <QRCode value={formUrl.trim()} size={148} bgColor="#f6edd9" fgColor="#1c140c" />
+          <div className="mt-5 rounded-3xl bg-[#f6edd9] p-3 text-[#1c140c] shadow-2xl">
+            <QRCode value={formUrl.trim()} size={120} bgColor="#f6edd9" fgColor="#1c140c" />
             <p className="mt-2 text-center text-[11px] font-semibold tracking-[0.16em] uppercase">Kayıt için okut</p>
           </div>
         ) : null}
       </div>
 
-      <div className="relative border-t border-primary/15 px-5 py-4 sm:px-8">
+      <div className="relative shrink-0 border-t border-primary/15 px-5 py-3 sm:px-8">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[11px] tracking-[0.22em] text-foreground/50 uppercase">Kazananlar</p>
           {winners.length > 0 && phase.kind === "idle" ? (
@@ -173,7 +201,7 @@ export function StageView({
         {winners.length === 0 ? (
           <p className="mt-2 text-sm text-foreground/45">Henüz yok.</p>
         ) : (
-          <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {[...winners].reverse().map((winner) => (
               <li
                 key={winner.id}

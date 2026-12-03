@@ -50,10 +50,9 @@ import {
   updatePrize,
   withSampleList,
   winnersCsv,
-  buildReel,
-  frameDelay,
 } from "@/lib/raffle"
-import { playFanfare, playTick } from "@/lib/sound"
+import { playFanfare } from "@/lib/sound"
+import { buildSlices } from "@/lib/wheel"
 import {
   getServerStateSnapshot,
   getStateSnapshot,
@@ -220,55 +219,45 @@ export function RaffleApp() {
       clearTimers()
       const ensured = ensurePrize(stateRef.current)
       commit(ensured.state)
-      const pool = eligible(ensured.state).filter((person) => !skip.has(person.key))
-      if (pool.length === 0) {
+      const nextPool = eligible(ensured.state).filter((person) => !skip.has(person.key))
+      if (nextPool.length === 0) {
         toast.message(
           skip.size > 0 ? "Bu ödül için salonda kimse kalmadı." : "Çekilecek kimse kalmadı.",
         )
         return
       }
-      const winner = pickOne(pool)
+      const winner = pickOne(nextPool)
       if (!winner) return
       busy.current = true
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      const reel = reduced ? [winner.name] : buildReel(
-        pool.map((person) => person.name),
-        winner.name,
-      )
       const prizeName = ensured.prize.name
       const prizeId = ensured.prize.id
       setPhase({
         kind: "spinning",
-        name: reel[0] ?? winner.name,
-        fast: !reduced,
+        winner,
         prizeName,
         prizeId,
-      })
-      let at = 0
-      reel.forEach((name, index) => {
-        at += reduced ? 320 : frameDelay(index, reel.length)
-        const timer = window.setTimeout(() => {
-          const last = index === reel.length - 1
-          if (!last) {
-            setPhase({
-              kind: "spinning",
-              name,
-              fast: index < reel.length * 0.62,
-              prizeName,
-              prizeId,
-            })
-            if (stateRef.current.sound && !reduced) playTick(index, reel.length)
-            return
-          }
-          setPhase({ kind: "revealed", winner, prizeName, prizeId })
-          if (stateRef.current.sound) playFanfare()
-          busy.current = false
-        }, at)
-        timers.current.push(timer)
+        slices: buildSlices(
+          nextPool.map((person) => person.name),
+          winner.name,
+        ),
       })
     },
     [clearTimers, commit],
   )
+
+  const onSpinEnd = useCallback(() => {
+    const current = phaseRef.current
+    if (current.kind !== "spinning") return
+    setPhase({
+      kind: "revealed",
+      winner: current.winner,
+      prizeName: current.prizeName,
+      prizeId: current.prizeId,
+      slices: current.slices,
+    })
+    if (stateRef.current.sound) playFanfare()
+    busy.current = false
+  }, [])
 
   const confirmCurrent = useCallback(() => {
     const current = phaseRef.current
@@ -745,6 +734,7 @@ export function RaffleApp() {
             title={state.title.trim() || "Etkinlik çekilişi"}
             phase={phase}
             prizeName={prizeName}
+            names={pool.map((person) => person.name)}
             remaining={pool.length}
             total={state.participants.length}
             winners={state.winners}
@@ -752,7 +742,9 @@ export function RaffleApp() {
             usingSample={state.usingSample}
             skipped={skipped.size}
             canDraw={pool.length > 0 && phase.kind !== "spinning"}
+            sound={state.sound}
             onDraw={() => startDraw(skippedRef.current)}
+            onSpinEnd={onSpinEnd}
             onConfirm={confirmCurrent}
             onAbsent={absent}
             onUndo={() => {
