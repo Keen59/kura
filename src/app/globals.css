@@ -199,7 +199,6 @@
   .kura-arrive {
     animation: none;
   }
-  .kura-wheel-peg-spin,
   .kura-star,
   .kura-wheel-glow {
     animation: none;
@@ -208,87 +207,48 @@
 
 .kura-wheel-glow {
   background:
-    radial-gradient(circle, color-mix(in srgb, #6d28d9 45%, transparent), transparent 68%),
-    radial-gradient(circle at 70% 30%, color-mix(in srgb, #22d3ee 22%, transparent), transparent 55%);
-  filter: blur(22px);
-  animation: kura-glow 7s ease-in-out infinite;
+    radial-gradient(circle, color-mix(in srgb, #6d28d9 38%, transparent), transparent 70%),
+    radial-gradient(circle at 62% 28%, color-mix(in srgb, #22d3ee 14%, transparent), transparent 58%);
+  filter: blur(28px);
+  animation: kura-glow 8s ease-in-out infinite;
 }
 
 @keyframes kura-glow {
   50% {
-    opacity: 0.7;
-    transform: scale(1.06);
+    opacity: 0.62;
+    transform: scale(1.04);
   }
 }
 
-.kura-wheel-orbit {
-  border: 1px dashed color-mix(in srgb, #e8c36a 45%, transparent);
-  box-shadow: 0 0 24px color-mix(in srgb, #6d28d9 35%, transparent);
-}
-
-.kura-wheel-frame {
-  background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, #e8c36a 16%, transparent), transparent 42%),
-    conic-gradient(from 90deg, #45207a, #7c3aed, #0e7490, #db2777, #1d4ed8, #d97706, #45207a);
+.kura-wheel-ring {
   box-shadow:
-    0 22px 60px -16px color-mix(in srgb, #6d28d9 70%, transparent),
-    inset 0 0 0 2px color-mix(in srgb, #e8c36a 55%, transparent);
+    0 0 0 1px color-mix(in srgb, #f4eefc 22%, transparent),
+    0 0 40px color-mix(in srgb, #6d28d9 28%, transparent);
 }
 
 .kura-wheel-pointer {
   position: absolute;
-  top: -0.15rem;
+  top: -0.35rem;
   left: 50%;
   z-index: 3;
-  width: 0;
-  height: 0;
-  border-left: 0.7rem solid transparent;
-  border-right: 0.7rem solid transparent;
-  border-top: 1.45rem solid #e8c36a;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, #e8c36a 80%, transparent));
-  transform: translateX(-50%);
-}
-
-.kura-wheel-pointer::after {
-  content: "";
-  position: absolute;
-  top: -1.45rem;
-  left: -0.28rem;
-  width: 0.56rem;
-  height: 0.56rem;
+  width: 0.22rem;
+  height: 1.15rem;
   border-radius: 999px;
-  background: #f8f4ff;
-  box-shadow: 0 0 0 2px #6d28d9, 0 0 12px #e8c36a;
+  background: linear-gradient(#f8f4ff, #e8c36a);
+  box-shadow: 0 0 12px color-mix(in srgb, #e8c36a 70%, transparent);
+  transform: translateX(-50%);
 }
 
 .kura-wheel-hub {
   position: absolute;
-  inset: 38%;
+  inset: 29%;
   z-index: 2;
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background:
-    radial-gradient(circle at 40% 32%, #f8f4ff, #e8c36a 52%, #6d28d9);
+  background: color-mix(in srgb, #0a0716 82%, transparent);
   box-shadow:
-    0 0 0 4px #05040c,
-    0 0 0 6px #e8c36a,
-    0 0 22px color-mix(in srgb, #e8c36a 55%, transparent),
-    inset 0 2px 8px color-mix(in srgb, white 35%, transparent);
-}
-
-.kura-wheel-peg {
-  background: #f8f4ff;
-  box-shadow: 0 0 0 1px #6d28d9, 0 0 10px color-mix(in srgb, #e8c36a 70%, transparent);
-}
-
-.kura-wheel-peg-spin {
-  animation: kura-peg 0.9s ease-in-out infinite;
-}
-
-@keyframes kura-peg {
-  50% {
-    background: #e8c36a;
-    box-shadow: 0 0 0 1px #f8f4ff, 0 0 14px #22d3ee;
-  }
+    inset 0 0 0 1px color-mix(in srgb, #f4eefc 16%, transparent),
+    0 0 28px color-mix(in srgb, #6d28d9 28%, transparent);
+  backdrop-filter: blur(10px);
 }

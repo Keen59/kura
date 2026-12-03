@@ -5,6 +5,7 @@ import {
   SLICE_FILL,
   SLICE_INK,
   SLICE_WIN,
+  SLICE_WIN_INK,
   easeOutCubic,
   forwardTarget,
   landingRemainder,
@@ -19,8 +20,8 @@ import { playTick } from "@/lib/sound"
 const SIZE = 220
 const CX = 110
 const CY = 110
-const OUTER = 104
-const INNER = 28
+const OUTER = 102
+const INNER = 48
 
 export function PrizeWheel({
   slices,
@@ -86,49 +87,56 @@ export function PrizeWheel({
   }, [onLanded, slices, sound, spinKey, spinning, winnerName])
 
   const slice = sliceAngle(Math.max(1, slices.length))
-  const lights = Array.from({ length: 14 }, (_, i) => i)
+  const gap = Math.min(1.6, slice * 0.08)
 
   return (
-    <div className="kura-wheel relative mx-auto aspect-square w-[min(86vw,19rem)] sm:w-[min(40vh,24rem)]">
-      <div className="kura-wheel-glow pointer-events-none absolute inset-[-14%] rounded-full" />
-      <div className="kura-wheel-orbit pointer-events-none absolute inset-[-7%] rounded-full" />
-      <div className="kura-wheel-frame absolute inset-0 rounded-full" />
-      <div className="pointer-events-none absolute inset-[4.6%] overflow-hidden rounded-full">
+    <div className="kura-wheel relative mx-auto aspect-square w-[min(86vw,20rem)] sm:w-[min(42vh,25rem)]">
+      <div className="kura-wheel-glow pointer-events-none absolute inset-[-12%] rounded-full" />
+      <div className="kura-wheel-ring pointer-events-none absolute inset-0 rounded-full" />
+      <div className="pointer-events-none absolute inset-[3.5%] overflow-hidden rounded-full">
         <svg
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           className="h-full w-full"
           style={{ transform: `rotate(${rotation}deg)` }}
         >
           <defs>
-            <radialGradient id="kura-slice-shine" cx="50%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="white" stopOpacity="0.18" />
-              <stop offset="55%" stopColor="white" stopOpacity="0" />
+            <radialGradient id="kura-disc-glass" cx="50%" cy="42%" r="68%">
+              <stop offset="0%" stopColor="white" stopOpacity="0.1" />
+              <stop offset="55%" stopColor="white" stopOpacity="0.02" />
+              <stop offset="100%" stopColor="white" stopOpacity="0" />
             </radialGradient>
           </defs>
           {slices.map((name, index) => {
-            const start = -90 - slice / 2 + index * slice
-            const end = start + slice
-            const mid = start + slice / 2
-            const fill = SLICE_FILL[index % SLICE_FILL.length]
-            const ink = SLICE_INK[index % SLICE_INK.length]
-            const pos = polar(CX, CY, slices.length > 16 ? 82 : slices.length > 8 ? 78 : 70, mid)
+            const start = -90 - slice / 2 + index * slice + gap / 2
+            const end = start + slice - gap
             const won = Boolean(winnerName && name === winnerName && !spinning)
+            const fill = won ? SLICE_WIN : SLICE_FILL[index % SLICE_FILL.length]
+            return (
+              <path
+                key={`fill-${name}-${index}`}
+                d={slicePath(CX, CY, INNER, OUTER, start, end)}
+                fill={fill}
+              />
+            )
+          })}
+          <path d={slicePath(CX, CY, INNER, OUTER, -90, 269.9)} fill="url(#kura-disc-glass)" />
+          {slices.map((name, index) => {
+            const start = -90 - slice / 2 + index * slice + gap / 2
+            const end = start + slice - gap
+            const mid = start + (end - start) / 2
+            const won = Boolean(winnerName && name === winnerName && !spinning)
+            const ink = won ? SLICE_WIN_INK : SLICE_INK[index % SLICE_INK.length]
+            const pos = polar(CX, CY, slices.length > 16 ? 84 : slices.length > 8 ? 80 : 76, mid)
             const label = sliceCaption(name, slices.length)
             return (
-              <g key={`${name}-${index}`}>
-                <path
-                  d={slicePath(CX, CY, INNER, OUTER, start, end)}
-                  fill={fill}
-                  stroke="rgba(248,244,255,0.28)"
-                  strokeWidth={slices.length > 24 ? 0.25 : 0.45}
-                />
-                <path d={slicePath(CX, CY, INNER, OUTER, start, end)} fill="url(#kura-slice-shine)" />
+              <g key={`label-${name}-${index}`}>
                 {won ? (
                   <path
                     d={slicePath(CX, CY, INNER, OUTER, start, end)}
                     fill="none"
-                    stroke={SLICE_WIN}
-                    strokeWidth={slices.length > 24 ? 0.7 : 1.6}
+                    stroke="#e8c36a"
+                    strokeWidth={slices.length > 24 ? 0.6 : 1.1}
+                    strokeOpacity="0.85"
                   />
                 ) : null}
                 {label ? (
@@ -136,10 +144,12 @@ export function PrizeWheel({
                     x={pos.x}
                     y={pos.y}
                     fill={ink}
-                    fontSize={slices.length > 24 ? 5.5 : slices.length > 16 ? 6.5 : slices.length > 10 ? 8 : slices.length > 6 ? 9.2 : 11}
-                    fontWeight={700}
+                    fontSize={slices.length > 24 ? 5.5 : slices.length > 16 ? 6.5 : slices.length > 10 ? 7.6 : slices.length > 6 ? 8.6 : 10}
+                    fontWeight={600}
+                    letterSpacing="0.04em"
                     textAnchor="middle"
                     dominantBaseline="middle"
+                    className="font-display"
                     transform={`rotate(${mid + 90} ${pos.x} ${pos.y})`}
                   >
                     {label}
@@ -150,26 +160,9 @@ export function PrizeWheel({
           })}
         </svg>
       </div>
-      {lights.map((light) => {
-        const angle = (360 / lights.length) * light - 90
-        const p = polar(50, 50, 48.6, angle)
-        return (
-          <span
-            key={light}
-            className={`kura-wheel-peg absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ${
-              spinning ? "kura-wheel-peg-spin" : ""
-            }`}
-            style={{
-              left: `${p.x}%`,
-              top: `${p.y}%`,
-              animationDelay: `${light * 90}ms`,
-            }}
-          />
-        )
-      })}
       <div className="kura-wheel-pointer" aria-hidden />
       <div className="kura-wheel-hub">
-        <span className="font-display text-[11px] font-semibold tracking-[0.22em] text-[#140c22] uppercase sm:text-xs">
+        <span className="font-display text-[10px] font-medium tracking-[0.28em] text-primary uppercase sm:text-[11px]">
           {spinning ? "Kura" : winnerName ? "Kazandı" : "Kura"}
         </span>
       </div>

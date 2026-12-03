@@ -1,6 +1,7 @@
-export const SLICE_FILL = ["#45207a", "#7c3aed", "#0e7490", "#db2777", "#1d4ed8", "#d97706"] as const
-export const SLICE_INK = ["#f5e9ff", "#f8f4ff", "#e6fffb", "#ffe4f1", "#e8eeff", "#fff3d6"] as const
-export const SLICE_WIN = "#e8c36a"
+export const SLICE_FILL = ["#352266", "#4c2d9b", "#1e4864", "#5a2878"] as const
+export const SLICE_INK = ["#f4eefc", "#f4eefc", "#eef8ff", "#fceeff"] as const
+export const SLICE_WIN = "#a78bfa"
+export const SLICE_WIN_INK = "#f8f4ff"
 
 export function buildSlices(names: string[]): string[] {
   const unique = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
