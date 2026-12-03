@@ -1,7 +1,8 @@
 import { createId, displayName, formatIstanbul } from "./names"
 import { SAMPLE_PEOPLE } from "./sample"
+import { clampSession, DRAWS_PER_SESSION, emptyRosters } from "./session"
 import { displayStudentId, looksLikeStudentId, normalizeStudentId } from "./student"
-import type { ImportResult, Participant, PersonRow, Prize, RaffleState, Winner } from "./types"
+import type { ImportResult, Participant, PersonRow, Prize, RaffleState, SessionRoster, Winner } from "./types"
 
 export function emptyState(): RaffleState {
   return {
@@ -11,12 +12,45 @@ export function emptyState(): RaffleState {
     autoSync: true,
     sound: true,
     session: 1,
+    rosters: emptyRosters(),
     prizes: [],
     participants: [],
     winners: [],
     dismissed: [],
     usingSample: false,
   }
+}
+
+export function paddedRosters(rosters: SessionRoster[] | undefined): SessionRoster[] {
+  const incoming = Array.isArray(rosters) ? rosters : []
+  return emptyRosters().map((slot) => {
+    const found = incoming.find((roster) => roster.index === slot.index)
+    if (!found) return slot
+    return {
+      index: slot.index,
+      label: found.label.trim() || slot.label,
+      participants: Array.isArray(found.participants) ? found.participants : [],
+    }
+  })
+}
+
+export function syncRoster(state: RaffleState): RaffleState {
+  const rosters = paddedRosters(state.rosters).map((roster) =>
+    roster.index === state.session ? { ...roster, participants: state.participants } : roster,
+  )
+  return { ...state, rosters }
+}
+
+export function selectSession(state: RaffleState, index: number): RaffleState {
+  const saved = syncRoster(state)
+  const session = clampSession(index)
+  const roster = paddedRosters(saved.rosters).find((item) => item.index === session)
+  return openSessionDraws({
+    ...saved,
+    session,
+    participants: roster?.participants ?? [],
+    usingSample: false,
+  })
 }
 
 export function sessionWinners(state: RaffleState): Winner[] {
@@ -98,7 +132,33 @@ export function confirmWinner(
 }
 
 export function nextSession(state: RaffleState): RaffleState {
-  return { ...state, session: Math.max(1, state.session) + 1 }
+  return selectSession(state, state.session + 1)
+}
+
+export function loadSession(
+  state: RaffleState,
+  index: number,
+  label: string,
+  rows: PersonRow[],
+): { state: RaffleState; result: ImportResult } {
+  const session = clampSession(index)
+  const saved = syncRoster({ ...state, usingSample: false })
+  const built = mergeParticipants(
+    { ...saved, participants: [], dismissed: [], session },
+    rows,
+  )
+  const rosters = paddedRosters(built.state.rosters).map((roster) =>
+    roster.index === session ? { ...roster, label: label.trim() || roster.label } : roster,
+  )
+  return {
+    state: openSessionDraws({
+      ...built.state,
+      dismissed: saved.dismissed,
+      usingSample: false,
+      rosters,
+    }),
+    result: built.result,
+  }
 }
 
 export function undoLastWinner(state: RaffleState): RaffleState {
@@ -107,20 +167,24 @@ export function undoLastWinner(state: RaffleState): RaffleState {
 }
 
 export function withSampleList(state: RaffleState): RaffleState {
-  return {
-    ...state,
-    usingSample: true,
-    winners: [],
-    dismissed: [],
-    session: 1,
-    participants: SAMPLE_PEOPLE.map((person) => ({
-      id: createId(),
-      name: person.name,
-      detail: "",
-      studentId: person.studentId,
-      key: normalizeStudentId(person.studentId),
-    })),
-  }
+  const participants = SAMPLE_PEOPLE.map((person) => ({
+    id: createId(),
+    name: person.name,
+    detail: "",
+    studentId: person.studentId,
+    key: normalizeStudentId(person.studentId),
+  }))
+  return openSessionDraws(
+    syncRoster({
+      ...state,
+      usingSample: true,
+      winners: [],
+      dismissed: [],
+      session: 1,
+      participants,
+      rosters: emptyRosters(),
+    }),
+  )
 }
 
 export function mergeParticipants(
@@ -165,7 +229,7 @@ export function mergeParticipants(
   }
 
   return {
-    state: { ...base, participants },
+    state: syncRoster({ ...base, participants }),
     result: { added, merged, skipped },
   }
 }
@@ -191,14 +255,14 @@ export function addParticipant(
     return { state: base, error: "Bu numara zaten listede." }
   }
   return {
-    state: {
+    state: syncRoster({
       ...base,
       dismissed: base.dismissed.filter((item) => item !== key),
       participants: [
         ...base.participants,
         { id: createId(), name: display, detail: detail.trim(), studentId: number, key },
       ],
-    },
+    }),
   }
 }
 
@@ -210,32 +274,33 @@ export function renameParticipant(
   const display = displayName(name)
   if (!display) return { state, error: "İsim boş olamaz." }
   return {
-    state: {
+    state: syncRoster({
       ...state,
       participants: state.participants.map((person) =>
         person.id === id ? { ...person, name: display } : person,
       ),
-    },
+    }),
   }
 }
 
-export function openSessionDraws(state: RaffleState, count = 10): RaffleState {
-  if (state.prizes.length > 0) return state
+export function openSessionDraws(state: RaffleState, count = DRAWS_PER_SESSION): RaffleState {
   let next = state
-  for (let index = 1; index <= count; index++) next = addPrize(next, `${index}. çekiliş`)
+  while (next.prizes.length < count) {
+    next = addPrize(next, `${next.prizes.length + 1}. çekiliş`)
+  }
   return next
 }
 
 export function removeParticipant(state: RaffleState, id: string): RaffleState {
   const person = state.participants.find((item) => item.id === id)
   if (!person) return state
-  return {
+  return syncRoster({
     ...state,
     participants: state.participants.filter((item) => item.id !== id),
     dismissed: state.dismissed.includes(person.key)
       ? state.dismissed
       : [...state.dismissed, person.key],
-  }
+  })
 }
 
 export function updatePrize(

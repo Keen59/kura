@@ -24,6 +24,12 @@ export type Winner = {
   at: string
 }
 
+export type SessionRoster = {
+  index: number
+  label: string
+  participants: Participant[]
+}
+
 export type RaffleState = {
   title: string
   formUrl: string
@@ -31,6 +37,7 @@ export type RaffleState = {
   autoSync: boolean
   sound: boolean
   session: number
+  rosters: SessionRoster[]
   prizes: Prize[]
   participants: Participant[]
   winners: Winner[]

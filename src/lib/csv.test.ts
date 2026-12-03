@@ -49,6 +49,22 @@ test("reads a headerless name and number list", () => {
   )
 })
 
+test("reads Ad-Soyad and trailing spaces on the student-number header", () => {
+  const csv = [
+    "Zaman damgası,Ad-Soyad,Öğrenci Numarası ,E-posta adresi",
+    "2026/12/01 12:24:00,Ayşe Yılmaz,2020123001,ayse@example.com",
+    "2026/12/01 12:24:30,Mehmet Kaya,2020123002,mehmet@example.com",
+  ].join("\n")
+  const people = extractPeople(parseCsv(csv))
+  assert.deepEqual(
+    people.map((person) => [person.name, person.studentId]),
+    [
+      ["Ayşe Yılmaz", "2020123001"],
+      ["Mehmet Kaya", "2020123002"],
+    ],
+  )
+})
+
 test("keeps quoted commas inside a single field", () => {
   const rows = parseCsv('isim\n"Koç, Ece"\n')
   assert.equal(rows[1]?.[0], "Koç, Ece")

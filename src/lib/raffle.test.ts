@@ -11,10 +11,12 @@ import {
   ensurePrize,
   fairIndex,
   frameDelay,
+  loadSession,
   mergeParticipants,
   nextSession,
   pickOne,
   removeParticipant,
+  selectSession,
   undoLastWinner,
 } from "./raffle"
 import type { PersonRow, Prize } from "./types"
@@ -64,6 +66,34 @@ test("a confirmed winner cannot be drawn again", () => {
 })
 
 test("the next session does not put a previous winner back in the pool", () => {
+  const first = [
+    { name: "Ayşe Yılmaz", detail: "", studentId: "2020123001" },
+    { name: "Mehmet Kaya", detail: "", studentId: "2020123002" },
+  ]
+  const second = [
+    { name: "Ayşe Yılmaz", detail: "", studentId: "2020123001" },
+    { name: "İrem Çetin", detail: "", studentId: "2020123003" },
+  ]
+  let state = loadSession(emptyState(), 1, "1. oturum · Katılım", first).state
+  const prize: Prize = { id: "p1", name: "Ödül", slots: 1 }
+  state = { ...state, prizes: [prize] }
+  const winner = state.participants[0]
+  assert.ok(winner)
+  state = confirmWinner(state, winner, prize)
+  state = loadSession(state, 2, "2. oturum · Danone", second).state
+  assert.equal(state.session, 2)
+  assert.equal(state.participants.length, 2)
+  assert.equal(state.participants.some((person) => person.key === winner.key), true)
+  assert.equal(eligible(state).some((person) => person.key === winner.key), false)
+  assert.equal(eligible(state).length, 1)
+  assert.equal(state.rosters.find((roster) => roster.index === 1)?.participants.length, 2)
+  state = selectSession(state, 1)
+  assert.equal(state.session, 1)
+  assert.equal(state.participants.length, 2)
+  assert.equal(eligible(state).some((person) => person.key === winner.key), false)
+})
+
+test("nextSession opens an empty roster without restoring winners", () => {
   let state = mergeParticipants(emptyState(), rows).state
   const prize: Prize = { id: "p1", name: "Ödül", slots: 1 }
   const winner = state.participants[0]
@@ -71,8 +101,8 @@ test("the next session does not put a previous winner back in the pool", () => {
   state = confirmWinner(state, winner, prize)
   state = nextSession(state)
   assert.equal(state.session, 2)
-  assert.equal(eligible(state).length, 2)
-  assert.equal(eligible(state).some((person) => person.key === winner.key), false)
+  assert.equal(state.participants.length, 0)
+  assert.equal(state.winners.length, 1)
 })
 
 test("drawing the whole pool gives each student number one win", () => {

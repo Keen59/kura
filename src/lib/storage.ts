@@ -1,5 +1,6 @@
-import { emptyState } from "./raffle"
-import type { Participant, Prize, RaffleState, Winner } from "./types"
+import { emptyState, paddedRosters } from "./raffle"
+import { clampSession } from "./session"
+import type { Participant, Prize, RaffleState, SessionRoster, Winner } from "./types"
 
 const KEY = "kura.v1"
 const listeners = new Set<() => void>()
@@ -36,6 +37,22 @@ export function parseSnapshot(raw: string): RaffleState {
     const data: unknown = JSON.parse(raw)
     if (!data || typeof data !== "object") return emptyState()
     const record = data as Partial<RaffleState>
+    const session = Number.isFinite(record.session) ? clampSession(Number(record.session)) : 1
+    let participants = Array.isArray(record.participants)
+      ? record.participants.filter(isParticipant).map(cleanPerson)
+      : []
+    let rosters = paddedRosters(Array.isArray(record.rosters) ? record.rosters.filter(isRoster) : []).map(
+      (roster) => ({
+        ...roster,
+        participants: roster.participants.filter(isParticipant).map(cleanPerson),
+      }),
+    )
+    if (participants.length > 0 && rosters.every((roster) => roster.participants.length === 0)) {
+      rosters = rosters.map((roster) => (roster.index === session ? { ...roster, participants } : roster))
+    }
+    if (participants.length === 0) {
+      participants = rosters.find((roster) => roster.index === session)?.participants ?? []
+    }
     return {
       ...emptyState(),
       title:
@@ -48,22 +65,17 @@ export function parseSnapshot(raw: string): RaffleState {
       sheetUrl: typeof record.sheetUrl === "string" ? record.sheetUrl : "",
       autoSync: record.autoSync !== false,
       sound: record.sound !== false,
-      session: Number.isFinite(record.session) ? Math.max(1, Math.round(Number(record.session))) : 1,
+      session,
       prizes: Array.isArray(record.prizes) ? record.prizes.filter(isPrize).map(cleanPrize) : [],
-      participants: Array.isArray(record.participants)
-        ? record.participants.filter(isParticipant).map((person) => ({
-            ...person,
-            detail: typeof person.detail === "string" ? person.detail : "",
-            studentId: typeof person.studentId === "string" ? person.studentId : "",
-          }))
-        : [],
+      participants,
+      rosters,
       winners: Array.isArray(record.winners)
         ? record.winners.filter(isWinner).map((winner) => ({
             ...winner,
             participantId: winner.participantId ?? "",
             prizeName: winner.prizeName ?? "Ödül",
             studentId: typeof winner.studentId === "string" ? winner.studentId : "",
-            session: Number.isFinite(winner.session) ? Math.max(1, Math.round(Number(winner.session))) : 1,
+            session: Number.isFinite(winner.session) ? clampSession(Number(winner.session)) : 1,
             at: winner.at ?? "",
           }))
         : [],
@@ -75,6 +87,20 @@ export function parseSnapshot(raw: string): RaffleState {
   } catch {
     return emptyState()
   }
+}
+
+function cleanPerson(person: Participant): Participant {
+  return {
+    ...person,
+    detail: typeof person.detail === "string" ? person.detail : "",
+    studentId: typeof person.studentId === "string" ? person.studentId : "",
+  }
+}
+
+function isRoster(value: unknown): value is SessionRoster {
+  if (!value || typeof value !== "object") return false
+  const item = value as SessionRoster
+  return Number.isFinite(item.index) && typeof item.label === "string" && Array.isArray(item.participants)
 }
 
 function isParticipant(value: unknown): value is Participant {

@@ -33,6 +33,7 @@ import { Starfield } from "@/components/starfield"
 import { extractPeople, parseCsv } from "@/lib/csv"
 import { parseSheetTarget } from "@/lib/sheet-url"
 import { displayName, formatIstanbul } from "@/lib/names"
+import { SESSION_COUNT, sessionFromFilename } from "@/lib/session"
 import { extractStudentId } from "@/lib/student"
 import {
   activePrize,
@@ -42,9 +43,12 @@ import {
   eligible,
   emptyState,
   ensurePrize,
+  loadSession,
   nextSession,
   openSessionDraws,
   mergeParticipants,
+  paddedRosters,
+  selectSession,
   sessionWinners,
   movePrize,
   pickOne,
@@ -138,17 +142,32 @@ export function RaffleApp() {
     [commit],
   )
 
-  const onFile = useCallback(
-    async (file: File) => {
+  const loadCsvFile = useCallback(
+    async (file: File, fallbackSession: number) => {
       const text = await file.text()
       const people = extractPeople(parseCsv(text))
       if (people.length === 0) {
-        toast.error("Dosyada isim bulunamadı. Form yanıtlarının CSV'sini yükle.")
+        toast.error(`${file.name}: isim veya öğrenci numarası yok.`)
         return
       }
-      applyRows(people)
+      const parsed = sessionFromFilename(file.name)
+      const index = parsed.index || fallbackSession
+      const loaded = loadSession(stateRef.current, index, parsed.label, people)
+      commit(loaded.state)
+      setSheetError("")
+      const roster = paddedRosters(loaded.state.rosters).find((item) => item.index === index)
+      toast.success(`${roster?.label ?? `${index}. oturum`}: ${importMessage(loaded.result, false)}`)
     },
-    [applyRows],
+    [commit],
+  )
+
+  const onFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const list = [...files]
+      if (list.length === 0) return
+      for (const file of list) await loadCsvFile(file, stateRef.current.session)
+    },
+    [loadCsvFile],
   )
 
   const syncSheet = useCallback(
@@ -376,15 +395,19 @@ export function RaffleApp() {
         event.preventDefault()
         dragDepth.current = 0
         setDragOver(false)
-        const file = event.dataTransfer.files[0]
-        if (file) void onFile(file)
+        if (event.dataTransfer.files.length > 0) void onFiles(event.dataTransfer.files)
       }}
     >
       <Starfield />
       {!presentation ? (
         <header className="relative z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
-          <Badge variant="secondary">Oturum {state.session}</Badge>
-          <Badge variant="secondary">{sessionWinners(state).length} çekiliş</Badge>
+          <Badge variant="secondary">
+            {paddedRosters(state.rosters).find((roster) => roster.index === state.session)?.label ??
+              `${state.session}. oturum`}
+          </Badge>
+          <Badge variant="secondary">
+            {sessionWinners(state).length}/{Math.max(state.prizes.length, 10)} çekiliş
+          </Badge>
           <Button
             type="button"
             variant="ghost"
@@ -412,13 +435,48 @@ export function RaffleApp() {
           <aside className="order-2 space-y-4 px-4 py-4 sm:px-6 lg:order-1 lg:overflow-y-auto">
             <Card>
               <CardHeader>
-                <CardTitle>İsimleri al</CardTitle>
+                <CardTitle>Oturumlar</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-sm leading-5 text-muted-foreground">
-                  Bilet öğrenci numarasına göre. Aynı numara tek kişi sayılır. Çıkan numara bir daha
-                  çekilmez; ismi çarkta durur. Sahnede bu kural görünmez.
+                  Altı CSV, altı oturum. Dosya adındaki numara slota gider: TRETEK 1. OTURUM
+                  KATILIM.csv, TRETEK 2. OTURUM DANONE.csv. Bir kez çıkan numara bir daha çekilmez;
+                  ismi çarkta durur. Sahnede bu kural görünmez.
                 </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {paddedRosters(state.rosters).map((roster) => {
+                    const active = roster.index === state.session
+                    const extra = roster.label.replace(/^\d+\.\s*oturum(?:\s*·\s*)?/i, "").trim()
+                    return (
+                      <Button
+                        key={roster.index}
+                        type="button"
+                        variant={active ? "default" : "outline"}
+                        aria-pressed={active}
+                        className="h-auto min-h-16 w-full flex-col items-start justify-center gap-0.5 whitespace-normal py-2 text-left"
+                        onClick={() => {
+                          if (busy.current) return
+                          if (roster.index === stateRef.current.session) return
+                          commit(selectSession(stateRef.current, roster.index))
+                          const empty = new Set<string>()
+                          skippedRef.current = empty
+                          setSkipped(empty)
+                          setPhase({ kind: "idle" })
+                        }}
+                      >
+                        <span className="font-medium">{roster.index}. oturum</span>
+                        {extra ? (
+                          <span className="block w-full truncate text-xs opacity-80">{extra}</span>
+                        ) : null}
+                        <span className="block text-xs opacity-80">
+                          {roster.participants.length === 0
+                            ? "CSV yok"
+                            : `${roster.participants.length} kişi`}
+                        </span>
+                      </Button>
+                    )
+                  })}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" onClick={() => fileRef.current?.click()}>
                     <Upload />
@@ -442,11 +500,12 @@ export function RaffleApp() {
                   ref={fileRef}
                   type="file"
                   accept=".csv,text/csv,text/plain"
+                  multiple
                   className="hidden"
                   onChange={(event) => {
-                    const file = event.target.files?.[0]
+                    const files = event.target.files
                     event.target.value = ""
-                    if (file) void onFile(file)
+                    if (files && files.length > 0) void onFiles(files)
                   }}
                 />
                 <div className="space-y-2">
@@ -559,9 +618,14 @@ export function RaffleApp() {
                   placeholder="İsim veya numara"
                   onChange={(event) => setQuery(event.target.value)}
                 />
+                {state.participants.length > 0 ? (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {pool.length} kişi çekilebilir. Çıkanlar listede kalır, sistem seçmez.
+                  </p>
+                ) : null}
                 {state.participants.length === 0 ? (
                   <p className="text-sm leading-5 text-muted-foreground">
-                    Liste boş. CSV dosyasını sürükleyip bırakabilirsin.
+                    Bu oturumun listesi boş. CSV’yi sürükleyip bırakabilirsin.
                   </p>
                 ) : (
                   <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
@@ -631,7 +695,7 @@ export function RaffleApp() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Ödüller</CardTitle>
+                <CardTitle>Bu oturumun çekilişleri</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {state.prizes.length === 0 ? (
@@ -735,7 +799,12 @@ export function RaffleApp() {
                 <Download />
                 Kazananları indir
               </Button>
-              <Button type="button" variant="outline" onClick={() => setDialog("next-session")}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={state.session >= SESSION_COUNT}
+                onClick={() => setDialog("next-session")}
+              >
                 Sonraki oturum
               </Button>
               <Button
@@ -788,8 +857,10 @@ export function RaffleApp() {
       {dragOver ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-background/80 p-6 text-center backdrop-blur-sm">
           <div>
-            <p className="font-display text-4xl">CSV dosyasını bırak</p>
-            <p className="mt-2 text-sm text-muted-foreground">Form yanıtları listeye eklenecek.</p>
+            <p className="font-display text-4xl">CSV dosyalarını bırak</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Dosya adındaki oturum numarası ilgili slota gider.
+            </p>
           </div>
         </div>
       ) : null}
@@ -882,10 +953,10 @@ export function RaffleApp() {
       <Dialog open={dialog === "next-session"} onOpenChange={(open) => setDialog(open ? "next-session" : null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Oturum {state.session + 1} açılsın mı?</DialogTitle>
+            <DialogTitle>Oturum {Math.min(state.session + 1, SESSION_COUNT)} açılsın mı?</DialogTitle>
             <DialogDescription>
-              Liste ve çark durur. Daha önce çıkan numaralar yeni oturumda da çekilmez; isimleri çarkta
-              kalır.
+              Bu oturumun listesi durur. Yeni oturum kendi CSV’sini bekler. Daha önce çıkan numaralar
+              yeni listede görünür ama çekilmez.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

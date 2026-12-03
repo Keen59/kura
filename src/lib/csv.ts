@@ -162,7 +162,7 @@ function isStudentHeader(value: string): boolean {
 }
 
 function isFullName(value: string): boolean {
-  return /ad[ıi]n[ıi]z\s*(ve\s*)?soyad|ad\s*soyad|isim\s*soyisim|full\s*name|kat[ıi]l[ıi]mc[ıi]/i.test(
+  return /ad[ıi]n[ıi]z\s*(ve\s*)?soyad|ad[-–—\s]*soyad|isim\s*soyisim|full\s*name|kat[ıi]l[ıi]mc[ıi]/i.test(
     value.trim(),
   )
 }

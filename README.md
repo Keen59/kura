@@ -1,30 +1,25 @@
 # Kura
 
-Yarınki yazılımcı gecesinin çekiliş sahnesi. Katılımcılar hazır Google Formu doldurur. İsimler ve öğrenci numaraları buraya alınır, sahnede çekilir.
-
-Bilet **öğrenci numarasına** göredir, isme değil. Aynı numara tek kişidir. Bir kez çıkan numara bir daha çekilmez; ismi çarkta durur. Salondakiler kuralı görmez. **Sonraki oturum** yeni on çekiliş içindir, kazananlar havuza dönmez.
+TRETEK çekiliş sahnesi. Altı oturum, her oturumda on çekiliş. Her oturum kendi CSV listesini taşır. Bilet **öğrenci numarasına** göredir. Bir kez çıkan numara hiçbir oturumda bir daha çekilmez; ismi çarkta durur. Salondakiler kuralı görmez.
 
 ## Yarın
 
-Altı oturum, her oturumda on çekiliş varsayımı:
-
 1. `npm install` ve `npm run dev`.
-2. Etkinlik adını yaz. **10 çekiliş aç**. İstersen adlarını değiştir.
-3. Listeyi getir. Formda **öğrenci numarası** alanı olmalı.
-   - Google Form → Yanıtlar → üç nokta → **Yanıtları indir (.csv)**, sonra **CSV yükle**. Dosyayı sayfaya sürüklemek de olur.
-   - Form bir E-Tabloya bağlıysa adres çubuğundaki bağlantıyı yapıştır. Tablonun paylaşımı “bağlantıya sahip olan herkes görüntüleyici” olmalı. **Şimdi al** listeyi çeker; açıkken yeni yanıtlar kendiliğinden eklenir.
-4. Projeksiyonda **Sahne**. Boşluk tuşu çeker.
-5. Kişi salondaysa **Kazanan burada**. Değilse **Salonda değil**: bu ödülü geçer, bir sonrakine bakılır.
-6. Oturum bitince **Sonraki oturum**. Liste ve çark durur; çıkan numaralar yeni oturumda da çekilmez.
+2. Altı CSV’yi yükle. Dosya adındaki numara slota gider:
+   - `TRETEK 1. OTURUM KATILIM.csv`
+   - `TRETEK 2. OTURUM DANONE.csv`
+   - sonraki oturumlar aynı kalıpta
+3. Birden fazla dosyayı birlikte seçebilir veya sayfaya bırakabilirsin. Yanlış slota düşerse oturum kutusuna tıklayıp o oturumdayken yeniden yükle.
+4. Her oturumda on çekiliş vardır. İstersen adlarını değiştir.
+5. Projeksiyonda **Sahne**. Boşluk tuşu çeker. Kişi salondaysa **Kazanan burada**. Değilse **Salonda değil**.
+6. Oturum bitince **Sonraki oturum** veya kutulardan birine tıkla. Yeni listenin CSV’si o slota gider. Önceki kazananlar yeni çarkta görünür, sistem onları seçmez.
 7. Gün bitince **Kazananları indir**. CSV’de oturum ve öğrenci numarası da vardır.
 
-Formu iki kez dolduran aynı numaraysa tek bilet olur. İki kişi aynı adı paylaşıyorsa numaraları ayırır.
+Aynı numarayı iki kez yazan kişi tek bilettir. İki kişi aynı adı paylaşıyorsa numaraları ayırır.
 
-Provayı **Prova listesi** ile yap. Gerçek CSV gelince prova isimleri ve prova kazananları kalkar. Yalnızca bu oturumun kazananlarını silmek için **Bu oturumu sıfırla**.
+Provayı **Prova listesi** ile yap. Gerçek CSV gelince prova isimleri kalkar. Yalnızca bu oturumun kazananlarını silmek için **Bu oturumu sıfırla**.
 
-Kayıt QR’ı formda kalsın. Form bağlantısını yapıştırırsan, henüz isim yokken sahnede de bir QR görünür.
-
-Liste, ödüller ve kazananlar bu tarayıcıda durur. Başka bir bilgisayara kendiliğinden geçmez. Çekilişi projeksiyonun bağlı olduğu makineden yönet.
+Liste, ödüller ve kazananlar bu tarayıcıda durur. Çekilişi projeksiyonun bağlı olduğu makineden yönet. Form yanıtı CSV’sini depoya koyma.
 
 ## Geliştirme
 
@@ -38,27 +33,11 @@ Geliştirme sunucusu `http://127.0.0.1:3457` adresindedir.
 
 ## GitHub Pages (`bora399.github.io/kura`)
 
-GitHub Pages sunucu çalıştırmaz. Bu yüzden E-Tablo canlı çekilmez; yarın isimleri **CSV yükle** ile al. Çekiliş, oturum kuralı ve sahne aynı kalır.
-
-Anasayfada Vios Festival duruyor. Çekiliş `https://bora399.github.io/kura/` altına gider, o site silinmez.
+GitHub Pages sunucu çalıştırmaz. E-Tablo canlı çekilmez; isimleri **CSV yükle** ile al.
 
 ```bash
 npm install
 npm run build:pages
 ```
 
-`out/` içeriğini `bora399/bora399.github.io` deposunun `gh-pages` dalındaki `kura/` klasörüne kopyala:
-
-```bash
-git clone https://github.com/bora399/bora399.github.io.git
-cd bora399.github.io
-git checkout gh-pages
-rm -rf kura
-mkdir kura
-cp -R /yol/kura/out/. kura/
-git add kura
-git commit -m "Add Kura raffle"
-git push
-```
-
-GitHub → repo → Settings → Pages kaynağı `gh-pages` dalı, kök klasör `/` olsun. Birkaç dakika sonra adres: `https://bora399.github.io/kura/`
+`out/` içeriğini `bora399/bora399.github.io` deposunun `gh-pages` dalındaki `kura/` klasörüne kopyala.
