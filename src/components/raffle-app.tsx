@@ -161,6 +161,14 @@ export function RaffleApp() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ url }),
         })
+        const contentType = response.headers.get("content-type") ?? ""
+        if (response.status === 404 || !contentType.includes("application/json")) {
+          const message =
+            "Bu sitede E-Tablo canlı alınmaz. Form yanıtlarından CSV indirip yükle."
+          setSheetError(message)
+          if (manual) toast.error(message)
+          return
+        }
         const data = (await response.json()) as { text?: string; error?: string }
         if (!response.ok || !data.text) {
           const message = data.error || "Tablo alınamadı."
@@ -479,7 +487,8 @@ export function RaffleApp() {
                     </Button>
                   </div>
                   <p className="text-xs leading-5 text-muted-foreground">
-                    Paylaşım: bağlantıya sahip olan herkes görüntüleyici. {syncStatus(lastSync, syncing)}
+                    Sunuculu sitede paylaşım “bağlantıya sahip olan herkes görüntüleyici” olmalı.
+                    GitHub Pages’te CSV yükle. {syncStatus(lastSync, syncing)}
                   </p>
                   {sheetError ? <p className="text-xs leading-5 text-destructive">{sheetError}</p> : null}
                 </div>

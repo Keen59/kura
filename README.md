@@ -32,3 +32,30 @@ npm test
 ```
 
 Geliştirme sunucusu `http://127.0.0.1:3457` adresindedir.
+
+## GitHub Pages (`bora399.github.io/kura`)
+
+GitHub Pages sunucu çalıştırmaz. Bu yüzden E-Tablo canlı çekilmez; yarın isimleri **CSV yükle** ile al. Çekiliş, kazananın bir daha çıkmaması ve sahne aynı kalır.
+
+Anasayfada Vios Festival duruyor. Çekiliş `https://bora399.github.io/kura/` altına gider, o site silinmez.
+
+```bash
+npm install
+npm run build:pages
+```
+
+`out/` içeriğini `bora399/bora399.github.io` deposunun `gh-pages` dalındaki `kura/` klasörüne kopyala:
+
+```bash
+git clone https://github.com/bora399/bora399.github.io.git
+cd bora399.github.io
+git checkout gh-pages
+rm -rf kura
+mkdir kura
+cp -R /yol/kura/out/. kura/
+git add kura
+git commit -m "Add Kura raffle"
+git push
+```
+
+GitHub → repo → Settings → Pages kaynağı `gh-pages` dalı, kök klasör `/` olsun. Birkaç dakika sonra adres: `https://bora399.github.io/kura/`
